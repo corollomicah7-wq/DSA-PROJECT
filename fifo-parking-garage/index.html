@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parking Garage — 8-Bit FIFO Queue Simulator</title>
+    <meta
+      name="description"
+      content="An interactive 90s retro pixel arcade FIFO Queue parking garage simulator built with HTML, CSS, and JavaScript."
+    />
+    <meta property="og:title" content="Parking Garage — 8-Bit FIFO Queue Simulator" />
+    <meta
+      property="og:description"
+      content="An interactive 90s retro pixel arcade FIFO Queue parking garage simulator built with HTML, CSS, and JavaScript."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Press+Start+2P&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Sticky 3-Zone Top Bar + Arcade Queue Status Strip -->
+      <div class="top-chrome">
+        <header class="top-bar">
+          <a href="/" class="brand-wordmark" data-route="/">PARKING GARAGE</a>
+
+          <nav aria-label="Primary Navigation" class="top-nav">
+            <a href="/" class="nav-link is-active" data-route="/">Simulator</a>
+            <a href="/about" class="nav-link" data-route="/about">About</a>
+          </nav>
+
+          <div class="top-actions">
+            <button type="button" id="btn-reset-all" class="pixel-btn btn-yellow">
+              RESET
+            </button>
+          </div>
+        </header>
+
+        <div class="arcade-status-bar">
+          <div class="hud-inner">
+            <div class="hud-metrics">
+              <span class="hud-arcade-item">
+                SLOTS <strong id="hud-size" class="hud-pixel-val">3/10</strong>
+              </span>
+              <span class="sep" aria-hidden="true">·</span>
+              <span>IN <strong id="hud-arrivals">3</strong></span>
+              <span class="sep" aria-hidden="true">·</span>
+              <span>OUT <strong id="hud-departures">0</strong></span>
+              <span class="sep hide-sm" aria-hidden="true">·</span>
+              <span class="hide-sm">FRONT <strong id="hud-front">CAR-001 [0]</strong></span>
+              <span class="sep hide-md" aria-hidden="true">·</span>
+              <span class="hide-md">REAR <strong id="hud-rear">BOW-888 [2]</strong></span>
+            </div>
+
+            <button
+              type="button"
+              id="btn-sound-toggle"
+              class="hud-sound-btn"
+              aria-pressed="true"
+            >
+              SFX: ON
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <main class="main-container">
+        <!-- VIEW 1: SIMULATOR (/) — Full-Width Stage Top + 3-Column Command Deck Below -->
+        <div id="view-simulator" class="view-section is-visible">
+          <!-- TOP FOCAL STAGE: Full-Width Poured Cement Parking Station -->
+          <section
+            aria-label="Parking Garage Queue Lane"
+            class="pixel-panel stepped-frame track-panel"
+          >
+            <div class="section-header-row">
+              <div>
+                <span class="hero-kicker-inline">8-BIT FIFO QUEUE SIMULATOR</span>
+                <h1 class="pixel-heading-stage">FIFO Parking Station</h1>
+                <p class="section-sub">
+                  Cars enter from Rear (right), park one at a time in cement slots, and exit Front
+                  [0] (left).
+                </p>
+              </div>
+              <div id="track-capacity-label" class="capacity-label">
+                3 / 10 SLOTS OCCUPIED
+              </div>
+            </div>
+
+            <div class="lot-stage-frame">
+              <div class="gate-header">
+                <div class="gate-label gate-exit">
+                  <span class="icon-slot" data-svg="exitSign"></span>
+                  <span>FRONT · EXIT GATE</span>
+                </div>
+                <div id="gate-hint" class="gate-hint">
+                  ← CLICK ANY PARKED CAR TO EXIT ONE AT A TIME ←
+                </div>
+                <div class="gate-label gate-entry">
+                  <span>REAR · ENTRY GATE</span>
+                  <span class="icon-slot" data-svg="entrySign"></span>
+                </div>
+              </div>
+
+              <div class="lot-scroll">
+                <div class="lot-world">
+                  <!-- Upper Bypass Asphalt Lane -->
+                  <div class="detour-apron">
+                    <div class="lot-scenery-row">
+                      <div class="scenery-cluster">
+                        <span data-svg="cone"></span>
+                        <span data-svg="lamp"></span>
+                        <span id="detour-status-badge" class="detour-badge">
+                          BYPASS LANE READY
+                        </span>
+                        <span data-svg="cone"></span>
+                      </div>
+                      <div class="scenery-cluster">
+                        <span class="detour-dir-badge">BYPASS DIRECTION →</span>
+                        <span data-svg="lamp"></span>
+                      </div>
+                    </div>
+
+                    <div id="detour-lane" class="detour-asphalt-lane">
+                      <div class="detour-empty-hint">
+                        DETOUR BYPASS · DISPLACED CARS LOOP RIGHTWARDS BACK TO ENTRY GATE
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Concrete Median Divider -->
+                  <div class="cement-divider" aria-hidden="true"></div>
+
+                  <!-- Main Cement Parking Slots -->
+                  <div class="cement-lot-floor">
+                    <div class="gate-pillar gate-pillar-left" aria-hidden="true"></div>
+                    <div class="gate-pillar gate-pillar-right" aria-hidden="true"></div>
+                    <div class="drive-lane-stripes" aria-hidden="true"></div>
+                    <div id="stall-grid" class="stall-grid"></div>
+                    <div id="driving-layer" class="driving-layer"></div>
+                  </div>
+
+                  <!-- Lower Concrete Curb & Stencil Strip -->
+                  <div class="cement-curb-bottom">
+                    <div class="scenery-cluster">
+                      <span data-svg="cone"></span>
+                    </div>
+                    <span class="boulevard-caption">
+                      ← EXIT LANE · POURED CEMENT PARKING DECK · STRICT FIFO ORDER · ENTRY →
+                    </span>
+                    <div class="scenery-cluster">
+                      <span data-svg="cone"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p id="empty-lane-hint" class="empty-lane-hint" hidden>
+              All 10 cement slots are empty (isEmpty() === true). Enter a plate or press SAMPLE to
+              drive cars in.
+            </p>
+
+            <div id="alert-banner" class="alert-banner" role="status" aria-live="polite" hidden>
+              <strong id="alert-title"></strong>
+              <span id="alert-message"></span>
+            </div>
+          </section>
+
+          <!-- BOTTOM 3-COLUMN OPERATIONAL DECK: Controls | Ledger | Handheld Trace -->
+          <div class="command-deck-grid">
+            <!-- COLUMN 1: Control Deck -->
+            <section aria-label="Queue Control Deck" class="pixel-panel stepped-frame control-panel">
+              <div class="section-header-row compact">
+                <div>
+                  <h2 class="pixel-subheading-sm">Control Deck</h2>
+                  <p class="section-sub">Dispatch, peek & queue switches</p>
+                </div>
+              </div>
+
+              <form id="enqueue-form" class="control-form">
+                <div class="field-group field-plate">
+                  <label for="plate-input" class="field-label">LICENSE PLATE</label>
+                  <div class="plate-input-row">
+                    <input
+                      id="plate-input"
+                      type="text"
+                      maxlength="10"
+                      placeholder="CAR-101"
+                      class="pixel-input"
+                    />
+                    <button
+                      type="button"
+                      id="btn-random-plate"
+                      class="pixel-btn btn-cream btn-sm"
+                      title="Generate random plate number"
+                    >
+                      RAND
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field-group field-color">
+                  <span class="field-label">VEHICLE PAINT</span>
+                  <div id="color-swatches" class="swatch-grid">
+                    <button type="button" class="swatch-btn" data-color="coral">
+                      <span class="swatch-box swatch-coral"></span>
+                      <span>Coral</span>
+                    </button>
+                    <button type="button" class="swatch-btn" data-color="pink">
+                      <span class="swatch-box swatch-pink"></span>
+                      <span>Pink</span>
+                    </button>
+                    <button type="button" class="swatch-btn" data-color="green">
+                      <span class="swatch-box swatch-green"></span>
+                      <span>Green</span>
+                    </button>
+                    <button type="button" class="swatch-btn is-selected" data-color="gold">
+                      <span class="swatch-box swatch-gold"></span>
+                      <span>Gold</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="primary-actions">
+                  <button type="submit" id="btn-enqueue" class="pixel-btn btn-pink">
+                    ENQUEUE
+                  </button>
+                  <button type="button" id="btn-dequeue" class="pixel-btn btn-yellow">
+                    DEQUEUE
+                  </button>
+                </div>
+              </form>
+
+              <div class="utility-grid">
+                <button type="button" id="btn-peek" class="pixel-btn btn-cream btn-sm">
+                  PEEK
+                </button>
+                <button type="button" id="btn-sample" class="pixel-btn btn-cream btn-sm">
+                  SAMPLE
+                </button>
+                <button type="button" id="btn-auto" class="pixel-btn btn-green btn-sm">
+                  START
+                </button>
+                <button type="button" id="btn-clear-lane" class="pixel-btn btn-coral btn-sm">
+                  CLEAR LOT
+                </button>
+              </div>
+
+              <div class="mode-toggles">
+                <div class="yesno-group" role="group" aria-label="Middle-Car Re-queue">
+                  <span class="yesno-label">RE-QUEUE:</span>
+                  <button
+                    type="button"
+                    id="btn-requeue-yes"
+                    class="yesno-btn is-yes"
+                    aria-pressed="true"
+                  >
+                    YES
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-requeue-no"
+                    class="yesno-btn"
+                    aria-pressed="false"
+                  >
+                    NO
+                  </button>
+                </div>
+
+                <div class="yesno-group" role="group" aria-label="Turbo Speed">
+                  <span class="yesno-label">TURBO:</span>
+                  <button
+                    type="button"
+                    id="btn-speed-yes"
+                    class="yesno-btn"
+                    aria-pressed="false"
+                  >
+                    YES
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-speed-no"
+                    class="yesno-btn is-no"
+                    aria-pressed="true"
+                  >
+                    NO
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- COLUMN 2: Stats & History Ledger -->
+            <section class="pixel-panel stepped-frame ledger-panel">
+              <div class="section-header-row compact">
+                <div>
+                  <h2 class="pixel-subheading-sm">Stats & History Ledger</h2>
+                  <p class="section-sub">Arrivals & exits remembered</p>
+                </div>
+                <span id="ledger-count" class="code-count">3 plates</span>
+              </div>
+
+              <div class="scroll-box ledger-scroll">
+                <table class="ledger-table">
+                  <thead>
+                    <tr>
+                      <th>Plate</th>
+                      <th>Status</th>
+                      <th class="num-col">In</th>
+                      <th class="num-col">Out</th>
+                      <th class="num-col">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ledger-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- COLUMN 3: Handheld Dark Screen Execution Monitor -->
+            <section class="pixel-panel stepped-frame trace-panel">
+              <div class="section-header-row compact">
+                <div>
+                  <h2 class="pixel-subheading-sm">Trace Monitor</h2>
+                  <p class="section-sub">Live pointers & Big-O log</p>
+                </div>
+                <button type="button" id="btn-clear-trace" class="ghost-btn">
+                  CLEAR
+                </button>
+              </div>
+
+              <div id="trace-list" class="scroll-box handheld-screen"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- VIEW 2: ABOUT (/about) -->
+        <div id="view-about" class="view-section">
+          <section class="pixel-panel stepped-frame about-hero-panel">
+            <div class="about-hero-row">
+              <div>
+                <div class="hero-kicker">
+                  <span>8-BIT FIFO QUEUE</span>
+                  <span aria-hidden="true">·</span>
+                  <span>HTML, CSS & JAVASCRIPT</span>
+                </div>
+                <h1 class="pixel-heading">About This Parking Garage</h1>
+                <p class="hero-copy">
+                  This simulator visualizes a single-lane First-In, First-Out (FIFO) queue inside an
+                  8-bit cement parking station built with semantic HTML, pixel-art CSS, inline SVG
+                  sprites, and vanilla JavaScript.
+                </p>
+              </div>
+              <div class="about-hero-cta">
+                <button type="button" class="pixel-btn btn-green" data-route="/">
+                  START SIMULATOR
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <div class="about-split-grid">
+            <section class="pixel-panel stepped-frame section-card">
+              <h2 class="pixel-subheading-sm">Core Features & Queue Rules</h2>
+              <ul class="about-list">
+                <li>10 numbered cement parking slots with overflow and duplicate-plate protection.</li>
+                <li>One-car-at-a-time sequential driving across entry, slot advance, exit, and bypass.</li>
+                <li>Persistent per-plate arrival and departure ledger remembered across re-entries.</li>
+                <li>YES/NO toggle between strict FIFO Front-only exits and bypass-lane re-queueing.</li>
+                <li>Handheld dark-screen trace monitor logging pointer shifts and Big-O complexity.</li>
+              </ul>
+            </section>
+
+            <section class="pixel-panel stepped-frame section-card">
+              <h2 class="pixel-subheading-sm">Arcade Palette</h2>
+              <p class="section-sub mt-2">
+                Unified 90s retro pixel tokens across cards, controls, and console screens.
+              </p>
+              <div class="token-grid-two mt-4">
+                <span><i class="token-dot" style="background:#f5ebd6"></i>Cream · #F5EBD6</span>
+                <span><i class="token-dot" style="background:#fffdf7"></i>Card · #FFFDF7</span>
+                <span><i class="token-dot" style="background:#1e1e24"></i>Border · #1E1E24</span>
+                <span><i class="token-dot" style="background:#4e9a51"></i>Green · #4E9A51</span>
+                <span><i class="token-dot" style="background:#e8a5b8"></i>Pink · #E8A5B8</span>
+                <span><i class="token-dot" style="background:#ecc34b"></i>Yellow · #ECC34B</span>
+                <span><i class="token-dot" style="background:#d65a47"></i>Coral · #D65A47</span>
+                <span><i class="token-dot" style="background:#141e16"></i>Screen · #141E16</span>
+              </div>
+            </section>
+          </div>
+
+          <section class="pixel-panel stepped-frame section-card three-col-grid">
+            <div>
+              <h3 class="pixel-subheading-sm">Front-End Stack</h3>
+              <p class="section-sub mt-2">
+                Pure HTML5, 90s retro pixel CSS frames, and vanilla ES6 JavaScript with zero
+                framework dependencies.
+              </p>
+            </div>
+            <div>
+              <h3 class="pixel-subheading-sm">Sequential Motion</h3>
+              <p class="section-sub mt-2">
+                A 60fps requestAnimationFrame orchestrator drives strictly one vehicle at a time
+                across cement stalls.
+              </p>
+            </div>
+            <div>
+              <h3 class="pixel-subheading-sm">Synthesized Audio</h3>
+              <p class="section-sub mt-2">
+                8-bit square-wave and triangle Web Audio API chimes react to arrivals, exits,
+                peeks, and errors.
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <div>
+            <span>PARKING GARAGE</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>8-BIT FIFO QUEUE SIMULATOR</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>10 CEMENT SLOTS</span>
+          </div>
+          <div class="footer-links">
+            <button type="button" data-route="/">Simulator</button>
+            <button type="button" data-route="/about">About</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
