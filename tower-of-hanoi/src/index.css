@@ -1,0 +1,151 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-pixel: 'Press Start 2P', monospace;
+    --font-pixel-alt: 'Pixelify Sans', monospace;
+    --font-vt: 'VT323', monospace;
+    --font-code: 'JetBrains Mono', monospace;
+
+    --bg-cream: #f5ebd6;
+    --surface-cream: #fffdf7;
+    --border-charcoal: #1e1e24;
+    --accent-sage: #5b8c5a;
+    --accent-green: #4e9a51;
+    --accent-pink: #e8a5b8;
+    --accent-mustard: #ecc34b;
+    --accent-coral: #d65a47;
+    --screen-dark: #141e16;
+    --screen-neon: #7ce87c;
+  }
+
+  body {
+    font-family: var(--font-vt);
+    font-size: 20px;
+    line-height: 1.35;
+    background-color: #f5ebd6;
+    color: #1e1e24;
+    background-image:
+      linear-gradient(to right, rgba(30, 30, 36, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(30, 30, 36, 0.055) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  h1, h2, h3, button, .font-pixel {
+    font-family: var(--font-pixel);
+  }
+
+  input, textarea, select {
+    font-family: var(--font-vt);
+  }
+
+  code, pre, kbd {
+    font-family: var(--font-code);
+  }
+}
+
+.font-pixel {
+  font-family: 'Press Start 2P', monospace;
+}
+
+.font-pixel-alt {
+  font-family: 'Pixelify Sans', monospace;
+}
+
+.font-vt {
+  font-family: 'VT323', monospace;
+}
+
+/* 8-Bit Arcade Card & Frame Utilities */
+.pixel-card {
+  background-color: #fffdf7;
+  border: 3px solid #1e1e24;
+  box-shadow: 4px 4px 0px #1e1e24;
+  border-radius: 0px;
+}
+
+.pixel-card-lg {
+  background-color: #fffdf7;
+  border: 4px solid #1e1e24;
+  box-shadow: 6px 6px 0px #1e1e24;
+  border-radius: 0px;
+}
+
+.pixel-screen {
+  background-color: #141e16;
+  color: #7ce87c;
+  border: 4px solid #1e1e24;
+  box-shadow: 4px 4px 0px #1e1e24, inset 0 0 0 2px #263b2a;
+  border-radius: 0px;
+}
+
+/* 8-bit stepped corner notch illusion on cards */
+.pixel-stepped {
+  position: relative;
+  border: 4px solid #1e1e24;
+  box-shadow: 4px 4px 0px #1e1e24;
+}
+
+.pixel-btn {
+  font-family: 'Press Start 2P', monospace;
+  border: 3px solid #1e1e24;
+  box-shadow: 4px 4px 0px #1e1e24;
+  border-radius: 0px;
+  transition: transform 80ms steps(2), box-shadow 80ms steps(2), background-color 80ms steps(2);
+  cursor: pointer;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0px #1e1e24;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0px #1e1e24;
+}
+
+.pixel-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Subtle scanline texture for handheld screen */
+.scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 3px,
+    rgba(0, 0, 0, 0.16) 3px,
+    rgba(0, 0, 0, 0.16) 4px
+  );
+}
+
+@keyframes pixel-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-4px); }
+}
+
+.animate-pixel-shake {
+  animation: pixel-shake 0.28s steps(4);
+}
+
+/* Crisp pixel scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #f5ebd6;
+  border-left: 2px solid #1e1e24;
+}
+::-webkit-scrollbar-thumb {
+  background: #5b8c5a;
+  border: 2px solid #1e1e24;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4e9a51;
+}
