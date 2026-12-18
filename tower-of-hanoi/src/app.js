@@ -1,11 +1,3 @@
-// ============================================================================
-// HANOI.DSA — Vanilla JavaScript (HTML + CSS + JS)
-// Focus: Recursion, Stack (LIFO) Data Structure, & 90s Retro Pixel Arcade UI
-// ============================================================================
-
-// ----------------------------------------------------------------------------
-// 1. DATA STRUCTURE: Stack (Last-In, First-Out)
-// ----------------------------------------------------------------------------
 class Stack {
   constructor(name = 'Stack', initialItems = []) {
     this.name = name;
@@ -98,27 +90,17 @@ const retroSfx = (() => {
 // ----------------------------------------------------------------------------
 // 3. TOWER OF HANOI DSA ENGINE (Disks, Rules, & Recursive Solver)
 // ----------------------------------------------------------------------------
-const DISK_PALETTES = [
-  { name: 'Bubblegum Pink', bg: 'bg-[#e8a5b8]', text: 'text-[#1e1e24]' },
-  { name: 'Mustard Yellow', bg: 'bg-[#ecc34b]', text: 'text-[#1e1e24]' },
-  { name: 'Arcade Green', bg: 'bg-[#5b8c5a]', text: 'text-[#fffdf7]' },
-  { name: 'Brick Coral', bg: 'bg-[#d65a47]', text: 'text-[#fffdf7]' },
-  { name: 'Handheld Neon', bg: 'bg-[#7ce87c]', text: 'text-[#141e16]' },
-  { name: 'Sage Olive', bg: 'bg-[#4e9a51]', text: 'text-[#fffdf7]' },
-  { name: 'Retro Charcoal', bg: 'bg-[#3c3c47]', text: 'text-[#ecc34b]' },
-];
+const DISK_COLOR_CLASSES = ['disk-c1', 'disk-c2', 'disk-c3', 'disk-c4', 'disk-c5', 'disk-c6', 'disk-c7'];
 
 function createDisks(count) {
   const disks = [];
   for (let size = 1; size <= count; size++) {
-    const palette = DISK_PALETTES[(size - 1) % DISK_PALETTES.length];
+    const colorClass = DISK_COLOR_CLASSES[(size - 1) % DISK_COLOR_CLASSES.length];
     const widthPercent = count === 1 ? 55 : 32 + ((size - 1) / (count - 1)) * (92 - 32);
     disks.push({
       id: size,
       size,
-      colorName: palette.name,
-      bg: palette.bg,
-      text: palette.text,
+      colorClass,
       widthPercent,
     });
   }
@@ -251,7 +233,6 @@ function getNextOptimalHint(rodsObj, diskCount) {
     }
   }
 
-  // Fallback legal move suggestion
   for (const from of ['A', 'B', 'C']) {
     const fromArr = rodsObj[from].toArray();
     if (!fromArr.length) continue;
@@ -321,7 +302,7 @@ const state = {
   unlimitedLives: false,
   sfxOn: true,
 
-  // Play mode state
+  // Play mode
   diskCount: 3,
   rods: initializeRods(3),
   selectedRod: null,
@@ -335,13 +316,13 @@ const state = {
   isGameOver: false,
   showResetConfirm: false,
 
-  // Solver mode state
+  // Solver mode
   solverDiskCount: 3,
   solverSteps: generateAlgorithmSteps(3),
   solverStepIndex: 0,
   solverPlaying: false,
   solverSpeed: 1,
-  codeTab: 'both', // 'both' | 'js' | 'py'
+  codeTab: 'both',
   copiedLang: null,
 };
 
@@ -403,24 +384,23 @@ function setError(msg) {
   }
 }
 
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 // ----------------------------------------------------------------------------
-// 5. HTML TEMPLATE HELPERS (Clean UI Rendering)
+// 5. HTML VIEW TEMPLATES
 // ----------------------------------------------------------------------------
-function renderDiskHtml(disk, isSelected = false, isInteractive = false) {
-  const selectClass = isSelected
-    ? '-translate-y-5 shadow-[4px_4px_0px_#ecc34b] ring-2 ring-[#ecc34b] z-20'
-    : 'shadow-[3px_3px_0px_#1e1e24] z-10';
-  const cursorClass = isInteractive ? 'cursor-pointer hover:-translate-y-0.5' : 'cursor-default';
+function renderDiskHtml(disk, isSelected = false, isTop = false) {
+  const classes = ['disk', disk.colorClass];
+  if (isTop) classes.push('is-top');
+  if (isSelected) classes.push('is-selected');
 
   return `
-    <div
-      style="width: ${disk.widthPercent}%"
-      aria-label="Disk ${disk.size}, ${disk.colorName}"
-      class="relative h-8 sm:h-9 rounded-none flex items-center justify-center ${disk.bg} ${disk.text} border-[3px] border-[#1e1e24] transition-transform duration-150 select-none ${cursorClass} ${selectClass}"
-    >
-      <div class="absolute inset-x-1 top-0.5 h-[3px] bg-white/45 pointer-events-none"></div>
-      <div class="absolute inset-x-1 bottom-0.5 h-[3px] bg-black/15 pointer-events-none"></div>
-      <span class="font-pixel text-[10px] sm:text-xs tabular-nums leading-none">${disk.size}</span>
+    <div style="width: ${disk.widthPercent}%" aria-label="Disk ${disk.size}" class="${classes.join(' ')}">
+      <div class="disk-highlight"></div>
+      <div class="disk-shade"></div>
+      <span class="disk-label">${disk.size}</span>
     </div>
   `;
 }
@@ -433,95 +413,74 @@ function renderNavbarHtml() {
   ];
 
   const heartsHtml = state.unlimitedLives
-    ? `<span class="flex items-center gap-1 text-[#ecc34b]"><span class="text-[#d65a47] text-sm sm:text-base leading-none">♥</span><span>INF</span></span>`
+    ? `<span style="color: #ecc34b; display: inline-flex; align-items: center; gap: 4px;"><span class="heart-on">♥</span><span>INF</span></span>`
     : Array.from({ length: MAX_HEARTS })
-        .map(
-          (_, idx) =>
-            `<span class="text-sm sm:text-base leading-none ${
-              idx < state.hearts ? 'text-[#d65a47]' : 'text-[#2b3e2e]'
-            }">♥</span>`
-        )
+        .map((_, idx) => `<span class="${idx < state.hearts ? 'heart-on' : 'heart-off'}">♥</span>`)
         .join('');
 
   return `
-    <div class="sticky top-0 z-40 w-full">
-      <header class="w-full bg-[#fffdf7] border-b-[4px] border-[#1e1e24]">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 py-3">
-          <button data-nav="home" class="flex items-center gap-2.5 text-left cursor-pointer shrink-0 group">
-            <div class="w-9 h-9 bg-[#e8a5b8] border-[3px] border-[#1e1e24] shadow-[3px_3px_0px_#1e1e24] flex flex-col items-center justify-center gap-0.5 p-1 group-hover:bg-[#ecc34b] transition-colors">
-              <span class="w-3 h-1 bg-[#1e1e24] block"></span>
-              <span class="w-4.5 h-1 bg-[#1e1e24] block"></span>
-              <span class="w-6 h-1 bg-[#1e1e24] block"></span>
+    <div class="site-header-wrap">
+      <header class="site-header">
+        <div class="header-inner">
+          <button data-nav="home" class="brand-btn">
+            <div class="brand-icon">
+              <span class="brand-bar" style="width: 12px;"></span>
+              <span class="brand-bar" style="width: 18px;"></span>
+              <span class="brand-bar" style="width: 24px;"></span>
             </div>
-            <span class="font-pixel text-xs sm:text-sm tracking-tight text-[#1e1e24] whitespace-nowrap shrink-0">
-              HANOI<span class="text-[#d65a47]">.DSA</span>
-            </span>
+            <span class="brand-title">HANOI<span>.DSA</span></span>
           </button>
 
-          <nav class="hidden md:flex items-center gap-6 font-pixel text-[10px] text-[#1e1e24]">
+          <nav class="nav-links">
             ${navItems
               .map(
                 item => `
-              <button
-                data-nav="${item.id}"
-                class="px-2.5 py-1.5 whitespace-nowrap shrink-0 cursor-pointer border-b-[3px] transition-colors ${
-                  state.view === item.id
-                    ? 'border-[#d65a47] text-[#d65a47]'
-                    : 'border-transparent hover:border-[#1e1e24] text-[#1e1e24]'
-                }"
-              >${item.label}</button>`
+              <button data-nav="${item.id}" class="nav-link ${state.view === item.id ? 'active' : ''}">
+                ${item.label}
+              </button>`
               )
               .join('')}
           </nav>
 
-          <div class="flex items-center gap-3 shrink-0">
-            <button
-              data-nav="${state.view === 'game' ? 'visualizer' : 'game'}"
-              class="pixel-btn px-4 py-2 text-[10px] sm:text-xs bg-[#5b8c5a] hover:bg-[#4e9a51] text-[#fffdf7] whitespace-nowrap shrink-0"
-            >${state.view === 'game' ? 'SOLVER' : 'START'}</button>
+          <div>
+            <button data-nav="${state.view === 'game' ? 'visualizer' : 'game'}" class="pixel-btn btn-green">
+              ${state.view === 'game' ? 'SOLVER' : 'START'}
+            </button>
           </div>
         </div>
 
-        <div class="flex md:hidden border-t-[3px] border-[#1e1e24] bg-[#f5ebd6] px-2 py-1.5 gap-2">
+        <div class="mobile-nav">
           ${navItems
             .map(
               item => `
-            <button
-              data-nav="${item.id}"
-              class="flex-1 font-pixel text-[9px] px-2.5 py-1.5 border-[2px] border-[#1e1e24] whitespace-nowrap cursor-pointer ${
-                state.view === item.id ? 'bg-[#ecc34b] text-[#1e1e24]' : 'bg-[#fffdf7] text-[#1e1e24]'
-              }"
-            >${item.label}</button>`
+            <button data-nav="${item.id}" class="mobile-nav-btn ${state.view === item.id ? 'active' : ''}">
+              ${item.label}
+            </button>`
             )
             .join('')}
         </div>
       </header>
 
-      <div class="w-full bg-[#141e16] border-b-[4px] border-[#1e1e24] text-[#7ce87c]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-5 sm:gap-8 font-pixel text-[10px] sm:text-[11px]">
-            <div class="flex items-center gap-2">
-              <span class="text-[#ecc34b]">SCORE</span>
-              <span class="tabular-nums tracking-wider">${state.score.toString().padStart(5, '0')}</span>
+      <div class="status-bar">
+        <div class="status-bar-inner">
+          <div class="status-metrics">
+            <div class="status-item">
+              <span style="color: #ecc34b;">SCORE</span>
+              <span>${state.score.toString().padStart(5, '0')}</span>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="text-[#e8a5b8]">LEVEL</span>
-              <span class="tabular-nums">${state.level.toString().padStart(2, '0')}</span>
+            <div class="status-item">
+              <span style="color: #e8a5b8;">LEVEL</span>
+              <span>${state.level.toString().padStart(2, '0')}</span>
             </div>
-            <div class="flex items-center gap-1.5">
-              <span class="text-[#7ce87c] hidden sm:inline mr-1">HP</span>
-              ${heartsHtml}
+            <div class="status-item">
+              <span style="color: #7ce87c;">HP</span>
+              <span style="display: inline-flex; gap: 4px; align-items: center;">${heartsHtml}</span>
             </div>
           </div>
 
-          <div class="flex items-center gap-3">
-            <span class="hidden md:inline font-vt text-lg text-[#7ce87c]/90 tracking-wide">
-              DSA-PROJECT // RECURSION EDITION
-            </span>
-            <button
-              id="toggle-sfx-btn"
-              class="flex items-center gap-1.5 px-2.5 py-1 bg-[#1e2d21] border-[2px] border-[#7ce87c]/60 text-[#7ce87c] hover:bg-[#273c2b] font-pixel text-[9px] cursor-pointer"
-            >${state.sfxOn ? 'SFX ON' : 'MUTED'}</button>
+          <div class="flex-row-wrap">
+            <span class="font-vt" style="font-size: 18px; color: rgba(124,232,124,0.9);">DSA-PROJECT // RECURSION EDITION</span>
+            <button id="toggle-sfx-btn" class="sfx-btn">${state.sfxOn ? 'SFX ON' : 'MUTED'}</button>
           </div>
         </div>
       </div>
@@ -533,179 +492,171 @@ function renderHomeHtml() {
   const previewDisks = createDisks(4);
 
   return `
-    <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-10">
-      <div class="pixel-card-lg p-6 sm:p-10 bg-[#fffdf7]">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div class="lg:col-span-7 space-y-5">
-            <div class="inline-block px-3 py-1 bg-[#e8a5b8] border-[3px] border-[#1e1e24] shadow-[3px_3px_0px_#1e1e24] font-pixel text-[9px] sm:text-[10px] text-[#1e1e24]">
-              CARTRIDGE 01 // RECURSION ENGINE
+    <div class="container stack-y-10">
+      <div class="pixel-card-lg">
+        <div class="grid-hero">
+          <div style="display: flex; flex-direction: column; gap: 18px;">
+            <div>
+              <span class="pixel-badge badge-pink">CARTRIDGE 01 // RECURSION ENGINE</span>
             </div>
 
-            <h1 class="font-pixel text-2xl sm:text-4xl text-[#1e1e24] leading-[1.35]">
-              HANOI<span class="text-[#d65a47]">.DSA</span>
-              <span class="block text-base sm:text-xl text-[#5b8c5a] mt-2">RECURSION EDITION</span>
+            <h1 class="hero-title">
+              HANOI<span style="color: #d65a47;">.DSA</span>
+              <span class="hero-sub">RECURSION EDITION</span>
             </h1>
 
-            <p class="font-vt text-2xl text-[#1e1e24]/90 leading-snug max-w-xl">
-              Master recursion through classic 8-bit gameplay! Break big puzzles into smaller self-similar subproblems, trace live recursive call frames, and hit the <strong class="bg-[#ecc34b] px-1.5 border-[2px] border-[#1e1e24]">2ⁿ - 1</strong> optimal move target.
+            <p class="body-lead">
+              Master recursion through classic 8-bit gameplay! Break big puzzles into smaller self-similar subproblems, trace live recursive call frames, and hit the <strong class="highlight-mark">2ⁿ - 1</strong> optimal move target.
             </p>
 
-            <div class="flex flex-wrap items-center gap-4 pt-2">
-              <button data-nav="game" class="pixel-btn px-6 py-3.5 text-xs bg-[#5b8c5a] hover:bg-[#4e9a51] text-[#fffdf7]">
-                ▶ PLAY GAME
-              </button>
-              <button data-nav="visualizer" class="pixel-btn px-6 py-3.5 text-xs bg-[#ecc34b] text-[#1e1e24]">
-                ⚙ RECURSIVE SOLVER
-              </button>
+            <div class="flex-row-wrap" style="padding-top: 4px;">
+              <button data-nav="game" class="pixel-btn btn-green btn-lg">▶ PLAY GAME</button>
+              <button data-nav="visualizer" class="pixel-btn btn-mustard btn-lg">⚙ RECURSIVE SOLVER</button>
             </div>
 
-            <div class="pt-4 border-t-[3px] border-[#1e1e24] grid grid-cols-1 sm:grid-cols-2 gap-3 font-vt text-xl text-[#1e1e24]">
-              <div><strong class="text-[#4e9a51]">[✓]</strong> RULE 1: MOVE ONLY 1 TOP DISK AT A TIME.</div>
-              <div><strong class="text-[#d65a47]">[✓]</strong> RULE 2: NO LARGER DISK ON SMALLER DISK.</div>
+            <div class="grid-2" style="padding-top: 14px; border-top: 3px solid #1e1e24;">
+              <div class="body-copy"><strong style="color: #4e9a51;">[✓]</strong> RULE 1: MOVE ONLY 1 TOP DISK AT A TIME.</div>
+              <div class="body-copy"><strong style="color: #d65a47;">[✓]</strong> RULE 2: NO LARGER DISK ON SMALLER DISK.</div>
             </div>
           </div>
 
-          <div class="lg:col-span-5">
-            <div class="pixel-card p-4 bg-[#e8a5b8]/35 space-y-3">
-              <div class="flex items-center justify-between font-pixel text-[9px] text-[#1e1e24]">
-                <span>PREVIEW MONITOR</span>
-                <span class="px-2 py-0.5 bg-[#ecc34b] border-[2px] border-[#1e1e24]">4 DISKS</span>
-              </div>
+          <div class="preview-box" style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="flex-between-wrap">
+              <span class="font-pixel" style="font-size: 9px;">PREVIEW MONITOR</span>
+              <span class="pixel-badge badge-mustard" style="font-size: 8px;">4 DISKS</span>
+            </div>
 
-              <div class="pixel-screen scanlines p-3 grid grid-cols-3 gap-2 h-48 items-end">
-                <div class="relative flex flex-col items-center justify-end h-full">
-                  <div class="absolute bottom-3 w-2 h-28 bg-[#7ce87c]/35 border border-[#7ce87c]"></div>
-                  <div class="w-full flex flex-col-reverse items-center gap-1 z-10 mb-2">
-                    ${previewDisks.map(d => renderDiskHtml(d)).join('')}
-                  </div>
-                  <div class="w-full h-2.5 bg-[#7ce87c] border border-[#1e1e24] z-10"></div>
-                  <span class="font-pixel text-[8px] text-[#7ce87c] mt-1">PEG A</span>
+            <div class="pixel-screen scanlines preview-stage">
+              <div class="preview-peg">
+                <div class="preview-pole"></div>
+                <div class="peg-disks-stack" style="margin-bottom: 4px;">
+                  ${previewDisks.map(d => renderDiskHtml(d)).join('')}
                 </div>
-                <div class="relative flex flex-col items-center justify-end h-full">
-                  <div class="absolute bottom-3 w-2 h-28 bg-[#7ce87c]/35 border border-[#7ce87c]"></div>
-                  <div class="w-full h-2.5 bg-[#7ce87c] border border-[#1e1e24] z-10"></div>
-                  <span class="font-pixel text-[8px] text-[#7ce87c] mt-1">PEG B</span>
-                </div>
-                <div class="relative flex flex-col items-center justify-end h-full">
-                  <div class="absolute bottom-3 w-2 h-28 bg-[#7ce87c]/35 border border-[#7ce87c]"></div>
-                  <div class="w-full h-2.5 bg-[#7ce87c] border border-[#1e1e24] z-10"></div>
-                  <span class="font-pixel text-[8px] text-[#7ce87c] mt-1">PEG C</span>
-                </div>
+                <div class="preview-base"></div>
+                <span class="font-pixel" style="font-size: 8px; margin-top: 4px;">PEG A</span>
               </div>
+              <div class="preview-peg">
+                <div class="preview-pole"></div>
+                <div class="preview-base"></div>
+                <span class="font-pixel" style="font-size: 8px; margin-top: 4px;">PEG B</span>
+              </div>
+              <div class="preview-peg">
+                <div class="preview-pole"></div>
+                <div class="preview-base"></div>
+                <span class="font-pixel" style="font-size: 8px; margin-top: 4px;">PEG C</span>
+              </div>
+            </div>
 
-              <div class="pixel-screen p-2.5 flex items-center justify-between font-pixel text-[9px]">
-                <span class="text-[#ecc34b]">T(4) = 2⁴ - 1:</span>
-                <span class="text-[#7ce87c]">15 MOVES</span>
-              </div>
+            <div class="pixel-screen flex-between-wrap" style="padding: 10px 12px;">
+              <span class="font-pixel" style="font-size: 9px; color: #ecc34b;">T(4) = 2⁴ - 1:</span>
+              <span class="font-pixel" style="font-size: 9px; color: #7ce87c;">15 MOVES</span>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 3-Step Recursion Blueprint Cards -->
-      <div class="space-y-5">
-        <div class="text-center space-y-2">
-          <h2 class="font-pixel text-base sm:text-lg text-[#1e1e24]">HOW RECURSION SOLVES HANOI</h2>
-          <p class="font-vt text-2xl text-[#1e1e24]/80">
+      <!-- 3-Step Recursion Cards -->
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div style="text-align: center;">
+          <h2 class="section-title">HOW RECURSION SOLVES HANOI</h2>
+          <p class="body-lead" style="margin-top: 8px; color: rgba(30,30,36,0.8);">
             Every move follows one simple recursive pattern until reaching the base case n = 1.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <button data-nav="visualizer" class="pixel-card p-5 text-left flex flex-col justify-between gap-4 hover:-translate-y-1 transition-transform cursor-pointer group">
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="w-10 h-10 bg-[#e8a5b8] border-[3px] border-[#1e1e24] shadow-[2px_2px_0px_#1e1e24] flex items-center justify-center font-pixel text-xs">01</div>
-                <span class="font-pixel text-[10px] text-[#1e1e24]/60">STEP 01</span>
+        <div class="grid-3">
+          <button data-nav="visualizer" class="pixel-card module-card">
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div class="flex-between-wrap">
+                <div class="step-icon-box" style="background-color: #e8a5b8;">01</div>
+                <span class="font-pixel" style="font-size: 9px; color: rgba(30,30,36,0.6);">STEP 01</span>
               </div>
-              <h3 class="font-pixel text-xs text-[#1e1e24]">MOVE N-1 TO AUX</h3>
-              <p class="font-vt text-xl text-[#1e1e24]/85 leading-snug">
-                Recursively shift the top n-1 disks from Source (A) to Auxiliary (B) using Target (C).
-              </p>
+              <h3 class="font-pixel" style="font-size: 12px;">MOVE N-1 TO AUX</h3>
+              <p class="body-copy">Recursively shift the top n-1 disks from Source (A) to Auxiliary (B) using Target (C).</p>
             </div>
-            <div class="pt-2 border-t-[2px] border-[#1e1e24] font-pixel text-[9px] text-[#5b8c5a] group-hover:text-[#d65a47]">WATCH IN SOLVER &gt;&gt;</div>
+            <div class="font-pixel" style="font-size: 9px; color: #5b8c5a; padding-top: 10px; border-top: 2px solid #1e1e24;">
+              WATCH IN SOLVER &gt;&gt;
+            </div>
           </button>
 
-          <button data-nav="visualizer" class="pixel-card p-5 text-left flex flex-col justify-between gap-4 hover:-translate-y-1 transition-transform cursor-pointer group">
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="w-10 h-10 bg-[#ecc34b] border-[3px] border-[#1e1e24] shadow-[2px_2px_0px_#1e1e24] flex items-center justify-center font-pixel text-xs">02</div>
-                <span class="font-pixel text-[10px] text-[#1e1e24]/60">STEP 02</span>
+          <button data-nav="visualizer" class="pixel-card module-card">
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div class="flex-between-wrap">
+                <div class="step-icon-box" style="background-color: #ecc34b;">02</div>
+                <span class="font-pixel" style="font-size: 9px; color: rgba(30,30,36,0.6);">STEP 02</span>
               </div>
-              <h3 class="font-pixel text-xs text-[#1e1e24]">BASE CASE &amp; NTH DISK</h3>
-              <p class="font-vt text-xl text-[#1e1e24]/85 leading-snug">
-                When n = 1, stop recursing (Base Case). Otherwise move largest Disk n directly A -&gt; C.
-              </p>
+              <h3 class="font-pixel" style="font-size: 12px;">BASE CASE &amp; NTH DISK</h3>
+              <p class="body-copy">When n = 1, stop recursing (Base Case). Otherwise move largest Disk n directly A -&gt; C.</p>
             </div>
-            <div class="pt-2 border-t-[2px] border-[#1e1e24] font-pixel text-[9px] text-[#5b8c5a] group-hover:text-[#d65a47]">TRACE CALL STACK &gt;&gt;</div>
+            <div class="font-pixel" style="font-size: 9px; color: #5b8c5a; padding-top: 10px; border-top: 2px solid #1e1e24;">
+              TRACE CALL STACK &gt;&gt;
+            </div>
           </button>
 
-          <button data-nav="game" class="pixel-card p-5 text-left flex flex-col justify-between gap-4 hover:-translate-y-1 transition-transform cursor-pointer group">
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="w-10 h-10 bg-[#7ce87c] border-[3px] border-[#1e1e24] shadow-[2px_2px_0px_#1e1e24] flex items-center justify-center font-pixel text-xs">03</div>
-                <span class="font-pixel text-[10px] text-[#1e1e24]/60">STEP 03</span>
+          <button data-nav="game" class="pixel-card module-card">
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div class="flex-between-wrap">
+                <div class="step-icon-box" style="background-color: #7ce87c;">03</div>
+                <span class="font-pixel" style="font-size: 9px; color: rgba(30,30,36,0.6);">STEP 03</span>
               </div>
-              <h3 class="font-pixel text-xs text-[#1e1e24]">MOVE N-1 TO TARGET</h3>
-              <p class="font-vt text-xl text-[#1e1e24]/85 leading-snug">
-                Recursively re-stack the n-1 disks from Auxiliary (B) onto Target (C). Time: O(2ⁿ).
-              </p>
+              <h3 class="font-pixel" style="font-size: 12px;">MOVE N-1 TO TARGET</h3>
+              <p class="body-copy">Recursively re-stack the n-1 disks from Auxiliary (B) onto Target (C). Time: O(2ⁿ).</p>
             </div>
-            <div class="pt-2 border-t-[2px] border-[#1e1e24] font-pixel text-[9px] text-[#5b8c5a] group-hover:text-[#d65a47]">TEST YOURSELF IN PLAY &gt;&gt;</div>
+            <div class="font-pixel" style="font-size: 9px; color: #5b8c5a; padding-top: 10px; border-top: 2px solid #1e1e24;">
+              TEST YOURSELF IN PLAY &gt;&gt;
+            </div>
           </button>
         </div>
       </div>
 
       <!-- About HANOI.DSA Section -->
-      <section aria-labelledby="about-heading" class="pixel-card-lg p-6 sm:p-8 bg-[#fffdf7] space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-[#1e1e24] pb-4">
+      <section aria-labelledby="about-heading" class="pixel-card-lg" style="display: flex; flex-direction: column; gap: 22px;">
+        <div class="flex-between-wrap" style="padding-bottom: 16px; border-bottom: 3px solid #1e1e24;">
           <div>
-            <span class="inline-block px-2.5 py-0.5 bg-[#ecc34b] border-[2px] border-[#1e1e24] font-pixel text-[9px] text-[#1e1e24] mb-2">
-              ABOUT // DSA-PROJECT
-            </span>
-            <h2 id="about-heading" class="font-pixel text-base sm:text-lg text-[#1e1e24]">ABOUT HANOI.DSA</h2>
+            <span class="pixel-badge badge-mustard" style="margin-bottom: 8px;">ABOUT // DSA-PROJECT</span>
+            <h2 id="about-heading" class="section-title">ABOUT HANOI.DSA</h2>
           </div>
-          <span class="font-vt text-xl text-[#1e1e24]/75">ORIGIN: ÉDOUARD LUCAS (1883)</span>
+          <span class="body-copy" style="color: rgba(30,30,36,0.75);">ORIGIN: ÉDOUARD LUCAS (1883)</span>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div class="lg:col-span-7 space-y-4 font-vt text-xl sm:text-2xl text-[#1e1e24]/90 leading-snug">
-            <p>
-              <strong class="text-[#d65a47]">HANOI.DSA</strong> is an interactive learning game built for our Data Structures and Algorithms (DSA) project to make <strong>recursion</strong> tangible and fun.
+        <div class="grid-about">
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <p class="body-lead">
+              <strong style="color: #d65a47;">HANOI.DSA</strong> is an interactive learning game built for our Data Structures and Algorithms (DSA) project to make <strong>recursion</strong> tangible and fun.
             </p>
-            <p>
+            <p class="body-lead">
               First popularized by French mathematician Édouard Lucas in 1883, the Tower of Hanoi puzzle is one of the clearest ways to see how a big problem shrinks into smaller self-similar subproblems—each peg acting as a Last-In, First-Out (LIFO) stack while function calls stack up in memory.
             </p>
-            <div class="flex flex-wrap items-center gap-3 pt-1">
-              <button data-nav="game" class="pixel-btn px-4 py-2.5 text-[10px] bg-[#e8a5b8] text-[#1e1e24]">PLAY NOW</button>
-              <button data-nav="visualizer" class="pixel-btn px-4 py-2.5 text-[10px] bg-[#5b8c5a] text-[#fffdf7]">INSPECT RECURSION</button>
+            <div class="flex-row-wrap" style="padding-top: 4px;">
+              <button data-nav="game" class="pixel-btn btn-pink">PLAY NOW</button>
+              <button data-nav="visualizer" class="pixel-btn btn-green">INSPECT RECURSION</button>
             </div>
           </div>
 
-          <div class="lg:col-span-5 pixel-screen scanlines p-4 space-y-3">
-            <div class="font-pixel text-[9px] text-[#ecc34b] border-b border-[#7ce87c]/30 pb-2">
+          <div class="pixel-screen scanlines" style="padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+            <div class="font-pixel" style="font-size: 9px; color: #ecc34b; padding-bottom: 8px; border-bottom: 1px solid rgba(124,232,124,0.3);">
               CARTRIDGE SPECS // COMPLEXITY
             </div>
-            <div class="space-y-2.5 font-vt text-xl">
-              <div class="flex items-center justify-between border-b border-[#7ce87c]/15 pb-1">
-                <span class="text-[#e8a5b8]">PARADIGM</span>
-                <span class="text-[#7ce87c]">DIVIDE &amp; CONQUER</span>
+            <div style="display: flex; flex-direction: column; gap: 8px;" class="font-vt">
+              <div class="flex-between-wrap" style="font-size: 20px; border-bottom: 1px solid rgba(124,232,124,0.16); padding-bottom: 4px;">
+                <span style="color: #e8a5b8;">PARADIGM</span>
+                <span style="color: #7ce87c;">DIVIDE &amp; CONQUER</span>
               </div>
-              <div class="flex items-center justify-between border-b border-[#7ce87c]/15 pb-1">
-                <span class="text-[#e8a5b8]">RECURRENCE</span>
-                <span class="text-[#7ce87c]">T(N) = 2T(N-1) + 1</span>
+              <div class="flex-between-wrap" style="font-size: 20px; border-bottom: 1px solid rgba(124,232,124,0.16); padding-bottom: 4px;">
+                <span style="color: #e8a5b8;">RECURRENCE</span>
+                <span style="color: #7ce87c;">T(N) = 2T(N-1) + 1</span>
               </div>
-              <div class="flex items-center justify-between border-b border-[#7ce87c]/15 pb-1">
-                <span class="text-[#e8a5b8]">TIME COMPLEXITY</span>
-                <span class="text-[#ecc34b]">O(2ⁿ) EXPONENTIAL</span>
+              <div class="flex-between-wrap" style="font-size: 20px; border-bottom: 1px solid rgba(124,232,124,0.16); padding-bottom: 4px;">
+                <span style="color: #e8a5b8;">TIME COMPLEXITY</span>
+                <span style="color: #ecc34b;">O(2ⁿ) EXPONENTIAL</span>
               </div>
-              <div class="flex items-center justify-between border-b border-[#7ce87c]/15 pb-1">
-                <span class="text-[#e8a5b8]">STACK SPACE</span>
-                <span class="text-[#7ce87c]">O(N) CALL DEPTH</span>
+              <div class="flex-between-wrap" style="font-size: 20px; border-bottom: 1px solid rgba(124,232,124,0.16); padding-bottom: 4px;">
+                <span style="color: #e8a5b8;">STACK SPACE</span>
+                <span style="color: #7ce87c;">O(N) CALL DEPTH</span>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="text-[#e8a5b8]">LIVES MODES</span>
-                <span class="text-[#7ce87c]">3 HEARTS / UNLIMITED</span>
+              <div class="flex-between-wrap" style="font-size: 20px;">
+                <span style="color: #e8a5b8;">LIVES MODES</span>
+                <span style="color: #7ce87c;">3 HEARTS / UNLIMITED</span>
               </div>
             </div>
           </div>
@@ -736,37 +687,28 @@ function renderGameHtml() {
       const isHintSource = state.hint && state.hint.fromRod === id;
       const isHintTarget = state.hint && state.hint.toRod === id;
 
-      let rodBg = 'bg-[#fffdf7] hover:bg-[#f5ebd6]/70';
-      if (isSelectedSource) rodBg = 'bg-[#ecc34b]/25 shadow-[4px_4px_0px_#1e1e24]';
-      else if (canReceive) rodBg = 'bg-[#7ce87c]/20 hover:bg-[#7ce87c]/35 border-dashed shadow-[4px_4px_0px_#5b8c5a]';
-      else if (isInvalidDrop) rodBg = 'bg-[#fffdf7] hover:bg-[#d65a47]/15';
+      const pegClasses = ['peg-box'];
+      if (isSelectedSource) pegClasses.push('is-selected');
+      else if (canReceive) pegClasses.push('can-drop');
+      else if (isInvalidDrop) pegClasses.push('invalid-drop');
+      if (isHintSource) pegClasses.push('hint-src');
+      if (isHintTarget) pegClasses.push('hint-tgt');
 
       return `
-        <div
-          data-rod-click="${id}"
-          role="button"
-          tabindex="0"
-          class="relative flex flex-col items-center justify-end h-72 sm:h-84 md:h-96 px-2 sm:px-4 pb-3 border-[3px] border-[#1e1e24] transition-colors duration-100 cursor-pointer select-none ${rodBg} ${
-        isHintSource ? 'ring-4 ring-[#d65a47]' : ''
-      } ${isHintTarget ? 'ring-4 ring-[#4e9a51]' : ''}"
-        >
-          <div class="absolute top-2.5 inset-x-2 flex flex-col items-center pointer-events-none">
-            <div class="flex items-center gap-1.5">
-              <span class="w-6 h-6 bg-[#ecc34b] border-[2px] border-[#1e1e24] text-[#1e1e24] flex items-center justify-center font-pixel text-[10px]">${id}</span>
-              <span class="font-pixel text-[9px] sm:text-[10px] text-[#1e1e24]">${name}</span>
+        <div data-rod-click="${id}" role="button" tabindex="0" class="${pegClasses.join(' ')}">
+          <div class="peg-header">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span class="peg-id-badge">${id}</span>
+              <span class="font-pixel" style="font-size: 10px;">${name}</span>
             </div>
-            <div class="font-vt text-base sm:text-lg text-[#1e1e24]/80 leading-tight mt-0.5">
-              <span>${role}</span>
-              <span class="mx-1">/</span>
-              <span class="tabular-nums font-bold">${disks.length} DISKS</span>
+            <div class="font-vt" style="font-size: 18px; color: rgba(30,30,36,0.8); margin-top: 2px;">
+              ${role} / <strong>${disks.length} DISKS</strong>
             </div>
           </div>
 
-          <div class="absolute bottom-9 w-3.5 sm:w-4 h-52 sm:h-60 bg-[#1e1e24] z-0 pointer-events-none flex justify-center">
-            <div class="w-1 h-full bg-[#ecc34b]/70"></div>
-          </div>
+          <div class="peg-pole"><div class="peg-pole-inner"></div></div>
 
-          <div class="w-full flex flex-col-reverse items-center gap-1 z-10 min-h-[40px] mb-1.5">
+          <div class="peg-disks-stack">
             ${disks
               .map((disk, idx) => {
                 const isTop = idx === disks.length - 1;
@@ -775,135 +717,111 @@ function renderGameHtml() {
               .join('')}
           </div>
 
-          <div class="w-full h-5 bg-[#ecc34b] border-[3px] border-[#1e1e24] shadow-[2px_2px_0px_#1e1e24] z-10 flex items-center justify-center">
-            <div class="w-12 h-1 bg-[#1e1e24]"></div>
-          </div>
+          <div class="peg-base"><div class="peg-base-notch"></div></div>
 
-          ${
-            canReceive
-              ? `<span class="mt-1.5 px-2 py-0.5 bg-[#4e9a51] text-[#fffdf7] border-[2px] border-[#1e1e24] font-pixel text-[8px] pointer-events-none">DROP HERE</span>`
-              : ''
-          }
-          ${
-            isSelectedSource
-              ? `<span class="mt-1.5 px-2 py-0.5 bg-[#ecc34b] text-[#1e1e24] border-[2px] border-[#1e1e24] font-pixel text-[8px] pointer-events-none">SELECTED</span>`
-              : ''
-          }
+          ${canReceive ? `<span class="peg-tag badge-green">DROP HERE</span>` : ''}
+          ${isSelectedSource ? `<span class="peg-tag badge-mustard">SELECTED</span>` : ''}
         </div>
       `;
     })
     .join('');
 
   return `
-    <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <div class="pixel-card-lg p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+    <div class="container stack-y-6">
+      <div class="pixel-card-lg flex-between-wrap">
         <div>
-          <span class="inline-block px-2 py-0.5 bg-[#e8a5b8] border-[2px] border-[#1e1e24] font-pixel text-[9px] text-[#1e1e24] mb-2">
-            PLAY MODE // RECURSION CHALLENGE
-          </span>
-          <h1 class="font-pixel text-lg sm:text-xl text-[#1e1e24] leading-snug">TOWER OF HANOI STAGE</h1>
-          <p class="font-vt text-xl text-[#1e1e24]/85 mt-1">
-            Move all disks from <strong class="text-[#d65a47]">PEG A</strong> to <strong class="text-[#4e9a51]">PEG C</strong> in <strong>2ⁿ - 1</strong> moves!
+          <span class="pixel-badge badge-pink" style="margin-bottom: 8px;">PLAY MODE // RECURSION CHALLENGE</span>
+          <h1 class="section-title">TOWER OF HANOI STAGE</h1>
+          <p class="body-copy" style="margin-top: 4px;">
+            Move all disks from <strong style="color: #d65a47;">PEG A</strong> to <strong style="color: #4e9a51;">PEG C</strong> in <strong>2ⁿ - 1</strong> moves!
             ${state.unlimitedLives ? 'Unlimited lives mode active.' : 'Illegal moves cost 1 ♥ heart!'}
           </p>
         </div>
 
-        <div class="pixel-screen scanlines p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5 shrink-0">
+        <div class="pixel-screen scanlines telemetry-grid">
           <div>
-            <span class="font-pixel text-[8px] text-[#ecc34b] block">MOVES</span>
-            <span class="font-pixel text-base sm:text-lg tabular-nums mt-1 block">${state.moveCount}</span>
+            <span class="telemetry-label" style="color: #ecc34b;">MOVES</span>
+            <span class="telemetry-val">${state.moveCount}</span>
           </div>
           <div>
-            <span class="font-pixel text-[8px] text-[#e8a5b8] block">MIN (2ⁿ-1)</span>
-            <span class="font-pixel text-base sm:text-lg tabular-nums mt-1 block">${minMoves}</span>
+            <span class="telemetry-label" style="color: #e8a5b8;">MIN (2ⁿ-1)</span>
+            <span class="telemetry-val">${minMoves}</span>
           </div>
           <div>
-            <span class="font-pixel text-[8px] text-[#7ce87c] block">EFFICIENCY</span>
-            <span class="font-pixel text-base sm:text-lg tabular-nums mt-1 block">${efficiency}%</span>
+            <span class="telemetry-label" style="color: #7ce87c;">EFFICIENCY</span>
+            <span class="telemetry-val">${efficiency}%</span>
           </div>
           <div>
-            <span class="font-pixel text-[8px] text-[#fffdf7] block">TIME</span>
-            <span id="game-timer-display" class="font-pixel text-base sm:text-lg tabular-nums mt-1 block">${formatTime(state.seconds)}</span>
+            <span class="telemetry-label" style="color: #fffdf7;">TIME</span>
+            <span id="game-timer-display" class="telemetry-val">${formatTime(state.seconds)}</span>
           </div>
         </div>
       </div>
 
-      <div class="pixel-card p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[#fffdf7]">
-        <div class="flex flex-wrap items-center gap-4">
-          <div class="flex items-center gap-2">
-            <span class="font-pixel text-[10px] text-[#1e1e24]">DISKS:</span>
-            <div class="flex items-center gap-1.5">
-              ${[3, 4, 5, 6, 7]
-                .map(
-                  c => `
-                <button
-                  data-game-disks="${c}"
-                  class="pixel-btn px-3 py-1.5 text-[10px] ${
-                    state.diskCount === c ? 'bg-[#ecc34b] text-[#1e1e24]' : 'bg-[#f5ebd6] text-[#1e1e24] hover:bg-[#e8a5b8]'
-                  }"
-                >${c}</button>`
-                )
-                .join('')}
-            </div>
+      <div class="pixel-card flex-between-wrap">
+        <div class="flex-row-wrap" style="gap: 16px;">
+          <div class="flex-row-wrap">
+            <span class="font-pixel" style="font-size: 10px;">DISKS:</span>
+            ${[3, 4, 5, 6, 7]
+              .map(
+                c => `
+              <button data-game-disks="${c}" class="pixel-btn btn-sm ${state.diskCount === c ? 'btn-mustard' : ''}">
+                ${c}
+              </button>`
+              )
+              .join('')}
           </div>
 
-          <button
-            id="toggle-lives-btn"
-            class="pixel-btn flex items-center gap-1.5 px-3 py-1.5 text-[9px] ${
-              state.unlimitedLives ? 'bg-[#7ce87c] text-[#141e16]' : 'bg-[#f5ebd6] text-[#1e1e24] hover:bg-[#e8a5b8]'
-            }"
-          >
+          <button id="toggle-lives-btn" class="pixel-btn btn-sm ${state.unlimitedLives ? 'btn-neon' : ''}">
             ${state.unlimitedLives ? '∞ LIVES: UNLIMITED' : '♥ LIVES: 3 HEARTS'}
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button id="game-hint-btn" ${state.isWon || state.isGameOver ? 'disabled' : ''} class="pixel-btn px-3.5 py-2 text-[10px] bg-[#ecc34b] text-[#1e1e24]">HINT</button>
-          <button id="game-undo-btn" ${state.moveHistory.length === 0 || state.isWon || state.isGameOver ? 'disabled' : ''} class="pixel-btn px-3.5 py-2 text-[10px] bg-[#e8a5b8] text-[#1e1e24]">UNDO</button>
-          <button id="game-reset-btn" class="pixel-btn px-3.5 py-2 text-[10px] bg-[#d65a47] text-[#fffdf7]">RESET</button>
+        <div class="flex-row-wrap">
+          <button id="game-hint-btn" ${state.isWon || state.isGameOver ? 'disabled' : ''} class="pixel-btn btn-mustard">HINT</button>
+          <button id="game-undo-btn" ${state.moveHistory.length === 0 || state.isWon || state.isGameOver ? 'disabled' : ''} class="pixel-btn btn-pink">UNDO</button>
+          <button id="game-reset-btn" class="pixel-btn btn-coral">RESET</button>
         </div>
       </div>
 
       ${
         state.errorMessage
-          ? `<div class="pixel-card bg-[#d65a47] text-[#fffdf7] p-3.5 flex items-center gap-3 animate-pixel-shake">
-              <span class="font-pixel text-xs text-[#ecc34b]">[!]</span>
-              <span class="font-vt text-xl tracking-wide">${state.errorMessage}</span>
+          ? `<div class="error-banner">
+              <span class="font-pixel" style="font-size: 12px; color: #ecc34b;">[!]</span>
+              <span class="font-vt" style="font-size: 21px;">${state.errorMessage}</span>
             </div>`
           : ''
       }
 
       ${
         state.hint
-          ? `<div class="pixel-card bg-[#ecc34b] text-[#1e1e24] p-3.5 flex items-center justify-between gap-3">
-              <span class="font-vt text-xl font-bold">💡 ${state.hint.advice}</span>
-              <button id="dismiss-hint-btn" class="pixel-btn px-2.5 py-1 text-[9px] bg-[#fffdf7] text-[#1e1e24]">OK</button>
+          ? `<div class="hint-banner">
+              <span class="font-vt" style="font-size: 21px; font-weight: bold;">💡 ${state.hint.advice}</span>
+              <button id="dismiss-hint-btn" class="pixel-btn btn-sm btn-cream">OK</button>
             </div>`
           : ''
       }
 
-      <div class="pixel-card-lg p-4 sm:p-6 bg-[#f5ebd6]/75 grid grid-cols-3 gap-3 sm:gap-5">
+      <div class="stage-frame grid-pegs">
         ${rodsHtml}
       </div>
 
-      <div class="pixel-card p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#fffdf7]">
-        <div class="font-vt text-xl text-[#1e1e24]">
-          <strong class="text-[#5b8c5a]">[✓]</strong> CLICK A PEG TO SELECT ITS TOP DISK, THEN CLICK TARGET PEG TO PLACE.
+      <div class="pixel-card flex-between-wrap">
+        <div class="body-copy">
+          <strong style="color: #5b8c5a;">[✓]</strong> CLICK A PEG TO SELECT ITS TOP DISK, THEN CLICK TARGET PEG TO PLACE.
         </div>
-        <button data-nav="visualizer" class="pixel-btn px-3.5 py-2 text-[9px] bg-[#5b8c5a] text-[#fffdf7] whitespace-nowrap">
-          OPEN SOLVER &gt;
-        </button>
+        <button data-nav="visualizer" class="pixel-btn btn-sm btn-green">OPEN SOLVER &gt;</button>
       </div>
 
       ${
         state.showResetConfirm
-          ? `<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1e1e24]/70">
-              <div class="w-full max-w-sm pixel-card-lg bg-[#fffdf7] p-6 text-center space-y-5">
-                <h2 class="font-pixel text-sm text-[#d65a47]">RESET STAGE?</h2>
-                <p class="font-vt text-2xl text-[#1e1e24]">Current moves (${state.moveCount}) will be lost. Restart puzzle?</p>
-                <div class="flex items-center justify-center gap-4">
-                  <button id="confirm-reset-yes" class="pixel-btn flex-1 py-2.5 text-xs bg-[#5b8c5a] text-[#fffdf7]">YES</button>
-                  <button id="confirm-reset-no" class="pixel-btn flex-1 py-2.5 text-xs bg-[#d65a47] text-[#fffdf7]">NO</button>
+          ? `<div class="modal-backdrop">
+              <div class="pixel-card-lg modal-box" style="display: flex; flex-direction: column; gap: 18px;">
+                <h2 class="font-pixel" style="font-size: 15px; color: #d65a47;">RESET STAGE?</h2>
+                <p class="body-lead">Current moves (${state.moveCount}) will be lost. Restart puzzle?</p>
+                <div class="flex-row-wrap" style="justify-content: center;">
+                  <button id="confirm-reset-yes" class="pixel-btn btn-green" style="flex: 1;">YES</button>
+                  <button id="confirm-reset-no" class="pixel-btn btn-coral" style="flex: 1;">NO</button>
                 </div>
               </div>
             </div>`
@@ -912,15 +830,15 @@ function renderGameHtml() {
 
       ${
         state.isGameOver
-          ? `<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1e1e24]/75">
-              <div class="w-full max-w-md pixel-card-lg bg-[#141e16] text-[#7ce87c] p-6 sm:p-8 text-center space-y-5">
-                <h2 class="font-pixel text-xl text-[#d65a47]">GAME OVER</h2>
-                <p class="font-vt text-2xl text-[#fffdf7]">OUT OF HEARTS! REMEMBER: LARGER DISKS CAN NEVER SIT ON SMALLER DISKS.</p>
-                <p class="font-pixel text-[10px] text-[#ecc34b]">CONTINUE?</p>
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                  <button id="gameover-retry-btn" class="pixel-btn w-full sm:flex-1 py-3 text-[10px] bg-[#4e9a51] text-[#fffdf7]">YES (3 HEARTS)</button>
-                  <button id="gameover-unlimited-btn" class="pixel-btn w-full sm:flex-1 py-3 text-[10px] bg-[#ecc34b] text-[#1e1e24]">UNLIMITED ♥</button>
-                  <button data-nav="visualizer" class="pixel-btn w-full sm:flex-1 py-3 text-[10px] bg-[#e8a5b8] text-[#1e1e24]">NO (SOLVER)</button>
+          ? `<div class="modal-backdrop">
+              <div class="pixel-screen modal-box" style="padding: 28px; display: flex; flex-direction: column; gap: 18px;">
+                <h2 class="font-pixel" style="font-size: 20px; color: #d65a47;">GAME OVER</h2>
+                <p class="font-vt" style="font-size: 23px; color: #fffdf7;">OUT OF HEARTS! REMEMBER: LARGER DISKS CAN NEVER SIT ON SMALLER DISKS.</p>
+                <p class="font-pixel" style="font-size: 10px; color: #ecc34b;">CONTINUE?</p>
+                <div class="flex-row-wrap" style="justify-content: center;">
+                  <button id="gameover-retry-btn" class="pixel-btn btn-green" style="flex: 1;">YES (3 HEARTS)</button>
+                  <button id="gameover-unlimited-btn" class="pixel-btn btn-mustard" style="flex: 1;">UNLIMITED ♥</button>
+                  <button data-nav="visualizer" class="pixel-btn btn-pink" style="flex: 1;">NO (SOLVER)</button>
                 </div>
               </div>
             </div>`
@@ -929,28 +847,28 @@ function renderGameHtml() {
 
       ${
         state.isWon
-          ? `<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1e1e24]/75">
-              <div class="w-full max-w-md pixel-card-lg bg-[#fffdf7] p-6 sm:p-8 text-center space-y-5">
-                <div class="w-16 h-16 mx-auto bg-[#ecc34b] border-[4px] border-[#1e1e24] shadow-[4px_4px_0px_#1e1e24] flex items-center justify-center font-pixel text-2xl text-[#1e1e24]">★</div>
+          ? `<div class="modal-backdrop">
+              <div class="pixel-card-lg modal-box" style="display: flex; flex-direction: column; gap: 18px; align-items: center;">
+                <div class="step-icon-box" style="width: 60px; height: 60px; background-color: #ecc34b; font-size: 24px;">★</div>
                 <div>
-                  <h2 class="font-pixel text-lg text-[#4e9a51]">STAGE CLEAR!</h2>
-                  <p class="font-vt text-2xl text-[#1e1e24] mt-2">ALL ${state.diskCount} DISKS STACKED ON TARGET PEG C!</p>
+                  <h2 class="font-pixel" style="font-size: 18px; color: #4e9a51;">STAGE CLEAR!</h2>
+                  <p class="body-lead" style="margin-top: 8px;">ALL ${state.diskCount} DISKS STACKED ON TARGET PEG C!</p>
                 </div>
-                <div class="pixel-screen scanlines grid grid-cols-3 gap-2 p-3 text-center">
-                  <div><span class="font-pixel text-[8px] text-[#ecc34b] block">MOVES</span><span class="font-pixel text-base">${state.moveCount}</span></div>
-                  <div><span class="font-pixel text-[8px] text-[#e8a5b8] block">OPTIMAL</span><span class="font-pixel text-base">${minMoves}</span></div>
-                  <div><span class="font-pixel text-[8px] text-[#7ce87c] block">EFF.</span><span class="font-pixel text-base">${efficiency}%</span></div>
+                <div class="pixel-screen scanlines" style="width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px;">
+                  <div><span class="telemetry-label" style="color: #ecc34b;">MOVES</span><span class="telemetry-val">${state.moveCount}</span></div>
+                  <div><span class="telemetry-label" style="color: #e8a5b8;">OPTIMAL</span><span class="telemetry-val">${minMoves}</span></div>
+                  <div><span class="telemetry-label" style="color: #7ce87c;">EFF.</span><span class="telemetry-val">${efficiency}%</span></div>
                 </div>
-                <p class="font-vt text-xl text-[#1e1e24]">
+                <p class="body-copy">
                   ${
                     efficiency === 100
                       ? 'PERFECT! 2ⁿ - 1 OPTIMAL SOLUTION ACHIEVED! (+500 PTS)'
                       : `CLEARED IN ${state.moveCount} MOVES! OPTIMAL IS ${minMoves}. (+200 PTS)`
                   }
                 </p>
-                <div class="flex items-center gap-3 pt-2">
-                  <button id="win-play-again-btn" class="pixel-btn flex-1 py-3 text-[10px] bg-[#5b8c5a] text-[#fffdf7]">PLAY AGAIN</button>
-                  <button data-nav="visualizer" class="pixel-btn flex-1 py-3 text-[10px] bg-[#ecc34b] text-[#1e1e24]">VIEW SOLVER</button>
+                <div class="flex-row-wrap" style="width: 100%;">
+                  <button id="win-play-again-btn" class="pixel-btn btn-green" style="flex: 1;">PLAY AGAIN</button>
+                  <button data-nav="visualizer" class="pixel-btn btn-mustard" style="flex: 1;">VIEW SOLVER</button>
                 </div>
               </div>
             </div>`
@@ -980,145 +898,117 @@ function renderSolverHtml() {
       const isFrom = currentStep && currentStep.fromRod === rodId;
       const isTo = currentStep && currentStep.toRod === rodId;
 
+      const pegClasses = ['peg-box'];
+      if (isTo) pegClasses.push('solver-to');
+      else if (isFrom) pegClasses.push('solver-from');
+
       return `
-        <div class="relative flex flex-col items-center justify-end h-72 sm:h-84 md:h-96 px-2 sm:px-4 pb-3 border-[3px] border-[#1e1e24] select-none ${
-        isTo
-          ? 'bg-[#7ce87c]/25 shadow-[4px_4px_0px_#5b8c5a]'
-          : isFrom
-          ? 'bg-[#e8a5b8]/30 shadow-[4px_4px_0px_#d65a47]'
-          : 'bg-[#fffdf7]'
-      }">
-          <div class="absolute top-2.5 inset-x-2 flex flex-col items-center pointer-events-none">
-            <div class="flex items-center gap-1.5">
-              <span class="w-6 h-6 bg-[#ecc34b] border-[2px] border-[#1e1e24] font-pixel text-[10px] flex items-center justify-center">${rodId}</span>
-              <span class="font-pixel text-[9px] sm:text-[10px] text-[#1e1e24]">PEG ${rodId}</span>
+        <div class="${pegClasses.join(' ')}" style="cursor: default;">
+          <div class="peg-header">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span class="peg-id-badge">${rodId}</span>
+              <span class="font-pixel" style="font-size: 10px;">PEG ${rodId}</span>
             </div>
-            <div class="font-vt text-base sm:text-lg text-[#1e1e24]/80 mt-0.5">${role} / ${disks.length} DISKS</div>
+            <div class="font-vt" style="font-size: 18px; color: rgba(30,30,36,0.8); margin-top: 2px;">${role} / ${disks.length} DISKS</div>
           </div>
 
-          <div class="absolute bottom-9 w-3.5 sm:w-4 h-52 sm:h-60 bg-[#1e1e24] z-0 pointer-events-none flex justify-center">
-            <div class="w-1 h-full bg-[#ecc34b]/70"></div>
-          </div>
+          <div class="peg-pole"><div class="peg-pole-inner"></div></div>
 
-          <div class="w-full flex flex-col-reverse items-center gap-1 z-10 min-h-[40px] mb-1.5">
+          <div class="peg-disks-stack">
             ${disks.map((d, idx) => renderDiskHtml(d, isTo && idx === disks.length - 1, false)).join('')}
           </div>
 
-          <div class="w-full h-5 bg-[#ecc34b] border-[3px] border-[#1e1e24] shadow-[2px_2px_0px_#1e1e24] z-10 flex items-center justify-center">
-            <div class="w-12 h-1 bg-[#1e1e24]"></div>
-          </div>
+          <div class="peg-base"><div class="peg-base-notch"></div></div>
 
-          ${isTo ? `<span class="mt-1.5 px-2 py-0.5 bg-[#4e9a51] text-[#fffdf7] border-[2px] border-[#1e1e24] font-pixel text-[8px]">PLACED #${currentStep.diskSize}</span>` : ''}
-          ${isFrom ? `<span class="mt-1.5 px-2 py-0.5 bg-[#d65a47] text-[#fffdf7] border-[2px] border-[#1e1e24] font-pixel text-[8px]">MOVED</span>` : ''}
+          ${isTo ? `<span class="peg-tag badge-green">PLACED #${currentStep.diskSize}</span>` : ''}
+          ${isFrom ? `<span class="peg-tag badge-coral">MOVED</span>` : ''}
         </div>
       `;
     })
     .join('');
 
   const callStackHtml = !currentStep
-    ? `<div class="m-auto text-center font-vt text-xl text-[#7ce87c]/75">WAITING TO CALL solveHanoi(${state.solverDiskCount}, A, C, B)...</div>`
+    ? `<div style="margin: auto; text-align: center; color: rgba(124,232,124,0.75);" class="font-vt">WAITING TO CALL solveHanoi(${state.solverDiskCount}, A, C, B)...</div>`
     : currentStep.callStack
         .map((frame, index) => {
           const isTop = index === currentStep.callStack.length - 1;
           return `
-            <div class="p-2.5 border-[2px] ${
-              isTop ? 'bg-[#ecc34b] text-[#1e1e24] border-[#fffdf7]' : 'bg-[#1e2d21] text-[#7ce87c] border-[#7ce87c]/50'
-            }">
-              <div class="flex items-center justify-between font-pixel text-[8px]">
+            <div class="call-frame ${isTop ? 'is-active' : ''}">
+              <div class="flex-between-wrap font-pixel" style="font-size: 8px;">
                 <span>${isTop ? '▼ ' : ''}#${index + 1} hanoi(${frame.n})</span>
                 <span>${isTop ? 'EXEC' : 'WAIT'}</span>
               </div>
-              <div class="mt-1 font-vt text-base">src:${frame.source} -&gt; tgt:${frame.target} (aux:${frame.auxiliary})</div>
+              <div class="font-vt" style="font-size: 18px; margin-top: 4px;">src:${frame.source} -&gt; tgt:${frame.target} (aux:${frame.auxiliary})</div>
             </div>
           `;
         })
         .join('');
 
   return `
-    <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <div class="pixel-card-lg p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="container stack-y-6">
+      <div class="pixel-card-lg flex-between-wrap">
         <div>
-          <span class="inline-block px-2 py-0.5 bg-[#ecc34b] border-[2px] border-[#1e1e24] font-pixel text-[9px] text-[#1e1e24] mb-2">
-            RECURSIVE TRACE SOLVER
-          </span>
-          <h1 class="font-pixel text-lg sm:text-xl text-[#1e1e24]">RECURSION SOLVER</h1>
-          <p class="font-vt text-xl text-[#1e1e24]/85 mt-1">
+          <span class="pixel-badge badge-mustard" style="margin-bottom: 8px;">RECURSIVE TRACE SOLVER</span>
+          <h1 class="section-title">RECURSION SOLVER</h1>
+          <p class="body-copy" style="margin-top: 4px;">
             Step through each recursive call, inspect the live call stack depth O(n), and see 2ⁿ - 1 optimal moves.
           </p>
         </div>
 
-        <div class="pixel-screen scanlines px-4 py-3 shrink-0">
-          <span class="font-pixel text-[8px] text-[#ecc34b] block">EXECUTION STEP</span>
-          <span class="font-pixel text-base sm:text-lg tabular-nums mt-1 block">${state.solverStepIndex} / ${steps.length}</span>
+        <div class="pixel-screen scanlines" style="padding: 12px 16px;">
+          <span class="telemetry-label" style="color: #ecc34b;">EXECUTION STEP</span>
+          <span class="telemetry-val">${state.solverStepIndex} / ${steps.length}</span>
         </div>
       </div>
 
-      <div class="pixel-card p-4 flex flex-wrap items-center justify-between gap-4 bg-[#fffdf7]">
-        <div class="flex items-center gap-2">
-          <span class="font-pixel text-[10px] text-[#1e1e24]">DISKS:</span>
-          <div class="flex items-center gap-1.5">
-            ${[3, 4, 5, 6]
-              .map(
-                c => `
-              <button
-                data-solver-disks="${c}"
-                class="pixel-btn px-3 py-1.5 text-[10px] ${
-                  state.solverDiskCount === c ? 'bg-[#ecc34b] text-[#1e1e24]' : 'bg-[#f5ebd6] text-[#1e1e24] hover:bg-[#e8a5b8]'
-                }"
-              >${c}</button>`
-              )
-              .join('')}
-          </div>
+      <div class="pixel-card flex-between-wrap">
+        <div class="flex-row-wrap">
+          <span class="font-pixel" style="font-size: 10px;">DISKS:</span>
+          ${[3, 4, 5, 6]
+            .map(
+              c => `
+            <button data-solver-disks="${c}" class="pixel-btn btn-sm ${state.solverDiskCount === c ? 'btn-mustard' : ''}">
+              ${c}
+            </button>`
+            )
+            .join('')}
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="solver-prev-btn" ${state.solverStepIndex === 0 ? 'disabled' : ''} class="pixel-btn px-3 py-2 text-[10px] bg-[#f5ebd6] text-[#1e1e24]">&lt;&lt;</button>
-          <button id="solver-play-btn" class="pixel-btn px-4 py-2 text-[10px] bg-[#5b8c5a] hover:bg-[#4e9a51] text-[#fffdf7]">
+        <div class="flex-row-wrap">
+          <button id="solver-prev-btn" ${state.solverStepIndex === 0 ? 'disabled' : ''} class="pixel-btn btn-sm">&lt;&lt;</button>
+          <button id="solver-play-btn" class="pixel-btn btn-green">
             ${state.solverPlaying ? 'PAUSE' : state.solverStepIndex >= steps.length ? 'REPLAY' : 'START'}
           </button>
-          <button id="solver-next-btn" ${state.solverStepIndex >= steps.length ? 'disabled' : ''} class="pixel-btn px-3 py-2 text-[10px] bg-[#f5ebd6] text-[#1e1e24]">&gt;&gt;</button>
-          <button id="solver-reset-btn" class="pixel-btn px-3 py-2 text-[10px] bg-[#d65a47] text-[#fffdf7]">RESET</button>
+          <button id="solver-next-btn" ${state.solverStepIndex >= steps.length ? 'disabled' : ''} class="pixel-btn btn-sm">&gt;&gt;</button>
+          <button id="solver-reset-btn" class="pixel-btn btn-coral btn-sm">RESET</button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <span class="font-pixel text-[9px] text-[#1e1e24]">SPD:</span>
-          <div class="flex items-center gap-1">
-            ${[0.5, 1, 1.5, 2]
-              .map(
-                spd => `
-              <button
-                data-solver-speed="${spd}"
-                class="pixel-btn px-2 py-1 text-[9px] ${
-                  state.solverSpeed === spd ? 'bg-[#e8a5b8] text-[#1e1e24]' : 'bg-[#f5ebd6] text-[#1e1e24]'
-                }"
-              >${spd}X</button>`
-              )
-              .join('')}
-          </div>
+        <div class="flex-row-wrap">
+          <span class="font-pixel" style="font-size: 9px;">SPD:</span>
+          ${[0.5, 1, 1.5, 2]
+            .map(
+              spd => `
+            <button data-solver-speed="${spd}" class="pixel-btn btn-sm ${state.solverSpeed === spd ? 'btn-pink' : ''}">
+              ${spd}X
+            </button>`
+            )
+            .join('')}
         </div>
       </div>
 
-      <div class="pixel-screen scanlines p-4 sm:p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#7ce87c]/30 pb-2.5">
-          <div class="flex items-center gap-2.5">
-            <span class="font-pixel text-[10px] text-[#ecc34b]">
+      <div class="pixel-screen scanlines" style="padding: 18px; display: flex; flex-direction: column; gap: 12px;">
+        <div class="flex-between-wrap" style="padding-bottom: 10px; border-bottom: 1px solid rgba(124,232,124,0.3);">
+          <div class="flex-row-wrap">
+            <span class="font-pixel" style="font-size: 10px; color: #ecc34b;">
               ${currentStep ? currentStep.subproblemLabel.toUpperCase() : 'ZERO STATE // READY'}
             </span>
-            ${
-              currentStep && currentStep.isBaseCase
-                ? `<span class="px-2 py-0.5 bg-[#e8a5b8] text-[#1e1e24] border-[2px] border-[#1e1e24] font-pixel text-[8px]">BASE CASE (N=1)</span>`
-                : ''
-            }
+            ${currentStep && currentStep.isBaseCase ? `<span class="pixel-badge badge-pink" style="font-size: 8px;">BASE CASE (N=1)</span>` : ''}
           </div>
-          ${
-            currentStep
-              ? `<span class="font-pixel text-[9px] text-[#7ce87c]">CALL DEPTH: LVL ${currentStep.recursionDepth} / ${state.solverDiskCount}</span>`
-              : ''
-          }
+          ${currentStep ? `<span class="font-pixel" style="font-size: 9px;">CALL DEPTH: LVL ${currentStep.recursionDepth} / ${state.solverDiskCount}</span>` : ''}
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p class="font-vt text-xl sm:text-2xl text-[#7ce87c] leading-snug">
+        <div class="flex-between-wrap">
+          <p class="font-vt" style="font-size: 22px; color: #7ce87c;">
             ${
               currentStep
                 ? `&gt; ${currentStep.explanation}`
@@ -1127,44 +1017,42 @@ function renderSolverHtml() {
           </p>
           ${
             currentStep
-              ? `<div class="shrink-0 px-3 py-2 bg-[#1e2d21] border-[2px] border-[#7ce87c] font-pixel text-[9px] text-[#ecc34b]">
-                  DISK ${currentStep.diskSize}: ${currentStep.fromRod} -&gt; ${currentStep.toRod}
+              ? `<div style="padding: 8px 12px; background-color: #1e2d21; border: 2px solid #7ce87c; color: #ecc34b;" class="font-pixel">
+                  <span style="font-size: 9px;">DISK ${currentStep.diskSize}: ${currentStep.fromRod} -&gt; ${currentStep.toRod}</span>
                 </div>`
               : ''
           }
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-8 pixel-card-lg p-4 sm:p-6 bg-[#f5ebd6]/75 grid grid-cols-3 gap-3 sm:gap-5">
+      <div class="grid-solver">
+        <div class="stage-frame grid-pegs">
           ${rodsHtml}
         </div>
 
-        <div class="lg:col-span-4 pixel-card-lg p-4 sm:p-5 bg-[#fffdf7] flex flex-col justify-between gap-4">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between border-b-[3px] border-[#1e1e24] pb-2.5">
-              <h2 class="font-pixel text-[10px] text-[#1e1e24]">CALL STACK</h2>
-              <span class="font-pixel text-[8px] text-[#4e9a51]">O(N) SPACE</span>
+        <div class="pixel-card-lg" style="display: flex; flex-direction: column; justify-content: space-between; gap: 16px;">
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="flex-between-wrap" style="padding-bottom: 10px; border-bottom: 3px solid #1e1e24;">
+              <h2 class="font-pixel" style="font-size: 10px;">CALL STACK</h2>
+              <span class="font-pixel" style="font-size: 8px; color: #4e9a51;">O(N) SPACE</span>
             </div>
-            <p class="font-vt text-lg text-[#1e1e24]/85 leading-snug">
+            <p class="body-copy" style="font-size: 19px;">
               Active recursive calls stacked in memory (max depth ${state.solverDiskCount}):
             </p>
-            <div class="pixel-screen scanlines p-3 flex flex-col-reverse gap-2 min-h-[220px]">
+            <div class="pixel-screen scanlines callstack-list">
               ${callStackHtml}
             </div>
           </div>
 
-          <button data-nav="game" class="pixel-btn w-full py-2.5 text-[9px] bg-[#5b8c5a] text-[#fffdf7]">
-            TRY IT IN PLAY MODE &gt;
-          </button>
+          <button data-nav="game" class="pixel-btn btn-green" style="width: 100%;">TRY IT IN PLAY MODE &gt;</button>
         </div>
       </div>
 
       <!-- Code Reference Panel -->
-      <div class="w-full pixel-card-lg p-5 sm:p-6 bg-[#fffdf7] space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-[#1e1e24] pb-3.5">
-          <h2 class="font-pixel text-xs sm:text-sm text-[#1e1e24]">JAVASCRIPT &amp; PYTHON CODE</h2>
-          <div class="flex flex-wrap items-center gap-2">
+      <div class="pixel-card-lg" style="display: flex; flex-direction: column; gap: 18px;">
+        <div class="flex-between-wrap" style="padding-bottom: 14px; border-bottom: 3px solid #1e1e24;">
+          <h2 class="section-title" style="font-size: 13px;">JAVASCRIPT &amp; PYTHON CODE</h2>
+          <div class="flex-row-wrap">
             ${[
               { id: 'both', label: 'SIDE-BY-SIDE' },
               { id: 'js', label: 'JS ONLY' },
@@ -1172,89 +1060,84 @@ function renderSolverHtml() {
             ]
               .map(
                 t => `
-              <button data-code-tab="${t.id}" class="pixel-btn px-3 py-1.5 text-[9px] ${
-                  state.codeTab === t.id ? 'bg-[#ecc34b] text-[#1e1e24]' : 'bg-[#f5ebd6] text-[#1e1e24]'
-                }">${t.label}</button>`
+              <button data-code-tab="${t.id}" class="pixel-btn btn-sm ${state.codeTab === t.id ? 'btn-mustard' : ''}">
+                ${t.label}
+              </button>`
               )
               .join('')}
           </div>
         </div>
 
-        <p class="font-vt text-xl text-[#1e1e24]/90">
-          Both implementations pass the exact same 4 parameters: <code class="bg-[#e8a5b8] px-1 border border-[#1e1e24]">n</code>, <code class="bg-[#ecc34b] px-1 border border-[#1e1e24]">source</code>, <code class="bg-[#7ce87c] px-1 border border-[#1e1e24]">target</code>, and <code class="bg-[#f5ebd6] px-1 border border-[#1e1e24]">auxiliary</code>.
+        <p class="body-copy">
+          Both implementations pass the exact same 4 parameters:
+          <code style="background: #e8a5b8; padding: 0 4px; border: 1px solid #1e1e24;">n</code>,
+          <code style="background: #ecc34b; padding: 0 4px; border: 1px solid #1e1e24;">source</code>,
+          <code style="background: #7ce87c; padding: 0 4px; border: 1px solid #1e1e24;">target</code>, and
+          <code style="background: #f5ebd6; padding: 0 4px; border: 1px solid #1e1e24;">auxiliary</code>.
         </p>
 
-        <div class="grid gap-4 ${state.codeTab === 'both' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}">
+        <div class="${state.codeTab === 'both' ? 'grid-2' : ''}" style="display: grid; gap: 16px;">
           ${
             state.codeTab === 'both' || state.codeTab === 'js'
-              ? `<div class="pixel-screen overflow-hidden">
-                  <div class="flex items-center justify-between px-4 py-2.5 bg-[#1e2d21] border-b-[3px] border-[#1e1e24]">
-                    <span class="font-pixel text-[9px] text-[#ecc34b]">HANOI.JS</span>
-                    <button data-copy-code="js" class="px-2 py-1 bg-[#141e16] border-[2px] border-[#7ce87c] font-pixel text-[8px] text-[#7ce87c] hover:bg-[#5b8c5a] hover:text-[#fffdf7] cursor-pointer">
-                      ${state.copiedLang === 'js' ? 'COPIED' : 'COPY'}
-                    </button>
+              ? `<div class="pixel-screen code-block">
+                  <div class="code-block-header">
+                    <span class="font-pixel" style="font-size: 9px; color: #ecc34b;">HANOI.JS</span>
+                    <button data-copy-code="js" class="sfx-btn">${state.copiedLang === 'js' ? 'COPIED' : 'COPY'}</button>
                   </div>
-                  <pre class="p-4 text-xs sm:text-sm font-mono leading-relaxed overflow-x-auto text-[#7ce87c]"><code>${escapeHtml(JAVASCRIPT_CODE)}</code></pre>
+                  <pre><code>${escapeHtml(JAVASCRIPT_CODE)}</code></pre>
                 </div>`
               : ''
           }
           ${
             state.codeTab === 'both' || state.codeTab === 'py'
-              ? `<div class="pixel-screen overflow-hidden">
-                  <div class="flex items-center justify-between px-4 py-2.5 bg-[#1e2d21] border-b-[3px] border-[#1e1e24]">
-                    <span class="font-pixel text-[9px] text-[#e8a5b8]">HANOI.PY</span>
-                    <button data-copy-code="py" class="px-2 py-1 bg-[#141e16] border-[2px] border-[#7ce87c] font-pixel text-[8px] text-[#7ce87c] hover:bg-[#5b8c5a] hover:text-[#fffdf7] cursor-pointer">
-                      ${state.copiedLang === 'py' ? 'COPIED' : 'COPY'}
-                    </button>
+              ? `<div class="pixel-screen code-block">
+                  <div class="code-block-header">
+                    <span class="font-pixel" style="font-size: 9px; color: #e8a5b8;">HANOI.PY</span>
+                    <button data-copy-code="py" class="sfx-btn">${state.copiedLang === 'py' ? 'COPIED' : 'COPY'}</button>
                   </div>
-                  <pre class="p-4 text-xs sm:text-sm font-mono leading-relaxed overflow-x-auto text-[#7ce87c]"><code>${escapeHtml(PYTHON_CODE)}</code></pre>
+                  <pre><code>${escapeHtml(PYTHON_CODE)}</code></pre>
                 </div>`
               : ''
           }
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2">
-          <div class="p-3.5 bg-[#e8a5b8]/45 border-[3px] border-[#1e1e24] shadow-[3px_3px_0px_#1e1e24]">
-            <span class="font-pixel text-[9px] text-[#1e1e24] block mb-1.5">1. BASE CASE (N=1)</span>
-            <p class="font-vt text-lg text-[#1e1e24] leading-snug">Halts unbounded recursion. Moves disk 1 directly to target peg.</p>
+        <div class="grid-3">
+          <div style="padding: 14px; background: rgba(232,165,184,0.45); border: 3px solid #1e1e24; box-shadow: 3px 3px 0px #1e1e24;">
+            <span class="font-pixel" style="font-size: 9px; display: block; margin-bottom: 6px;">1. BASE CASE (N=1)</span>
+            <p class="body-copy" style="font-size: 19px;">Halts unbounded recursion. Moves disk 1 directly to target peg.</p>
           </div>
-          <div class="p-3.5 bg-[#ecc34b]/45 border-[3px] border-[#1e1e24] shadow-[3px_3px_0px_#1e1e24]">
-            <span class="font-pixel text-[9px] text-[#1e1e24] block mb-1.5">2. SUBPROBLEM 1</span>
-            <p class="font-vt text-lg text-[#1e1e24] leading-snug">Moves top n-1 disks from source to auxiliary peg out of the way.</p>
+          <div style="padding: 14px; background: rgba(236,195,75,0.45); border: 3px solid #1e1e24; box-shadow: 3px 3px 0px #1e1e24;">
+            <span class="font-pixel" style="font-size: 9px; display: block; margin-bottom: 6px;">2. SUBPROBLEM 1</span>
+            <p class="body-copy" style="font-size: 19px;">Moves top n-1 disks from source to auxiliary peg out of the way.</p>
           </div>
-          <div class="p-3.5 bg-[#7ce87c]/35 border-[3px] border-[#1e1e24] shadow-[3px_3px_0px_#1e1e24]">
-            <span class="font-pixel text-[9px] text-[#1e1e24] block mb-1.5">3. SUBPROBLEM 2</span>
-            <p class="font-vt text-lg text-[#1e1e24] leading-snug">Re-stacks the n-1 disks from auxiliary peg onto target peg.</p>
+          <div style="padding: 14px; background: rgba(124,232,124,0.35); border: 3px solid #1e1e24; box-shadow: 3px 3px 0px #1e1e24;">
+            <span class="font-pixel" style="font-size: 9px; display: block; margin-bottom: 6px;">3. SUBPROBLEM 2</span>
+            <p class="body-copy" style="font-size: 19px;">Re-stacks the n-1 disks from auxiliary peg onto target peg.</p>
           </div>
         </div>
       </div>
 
-      <div class="pixel-card p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[#fffdf7]">
-        <div class="font-vt text-xl text-[#1e1e24]">
-          <strong class="text-[#5b8c5a]">[✓]</strong> TIME COMPLEXITY: O(2ⁿ) · AUXILIARY RECURSION STACK SPACE: O(N).
+      <div class="pixel-card flex-between-wrap">
+        <div class="body-copy">
+          <strong style="color: #5b8c5a;">[✓]</strong> TIME COMPLEXITY: O(2ⁿ) · AUXILIARY RECURSION STACK SPACE: O(N).
         </div>
       </div>
     </div>
   `;
 }
 
-function escapeHtml(str) {
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
 function renderFooterHtml() {
   return `
-    <footer class="border-t-[4px] border-[#1e1e24] bg-[#fffdf7] py-5 text-[#1e1e24]">
-      <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="flex items-center gap-2 font-pixel text-[9px] sm:text-[10px]">
-          <span class="text-[#d65a47]">HANOI.DSA</span>
-          <span>//</span>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="font-pixel" style="font-size: 10px;">
+          <span style="color: #d65a47;">HANOI.DSA</span>
+          <span> // </span>
           <span>DSA-PROJECT</span>
         </div>
-        <div class="flex items-center gap-3 font-vt text-xl">
-          <span>RECURSION FOCUS</span>
-          <span>/</span>
-          <span class="font-bold text-[#5b8c5a]">O(2ⁿ) TIME · O(N) STACK SPACE</span>
+        <div class="body-copy">
+          <span>RECURSION FOCUS / </span>
+          <strong style="color: #5b8c5a;">O(2ⁿ) TIME · O(N) STACK SPACE</strong>
         </div>
       </div>
     </footer>
@@ -1292,7 +1175,6 @@ function handleRodClick(rodId) {
 
   const targetStack = state.rods[rodId];
 
-  // Select top disk
   if (!state.selectedRod) {
     if (targetStack.isEmpty()) {
       retroSfx.error();
@@ -1308,7 +1190,6 @@ function handleRodClick(rodId) {
     return;
   }
 
-  // Deselect if same peg clicked
   if (state.selectedRod === rodId) {
     retroSfx.click();
     state.selectedRod = null;
@@ -1316,7 +1197,6 @@ function handleRodClick(rodId) {
     return;
   }
 
-  // Validate move
   const sourceStack = state.rods[state.selectedRod];
   const movingDisk = sourceStack.peek();
   const targetTop = targetStack.peek();
@@ -1341,7 +1221,6 @@ function handleRodClick(rodId) {
     return;
   }
 
-  // Execute LIFO pop & push
   sourceStack.pop();
   targetStack.push(movingDisk);
   retroSfx.place();
@@ -1352,7 +1231,6 @@ function handleRodClick(rodId) {
   setError(null);
   state.hint = null;
 
-  // Check victory
   if (state.rods.C.size() === state.diskCount) {
     state.isWon = true;
     state.timerActive = false;
@@ -1367,7 +1245,6 @@ function handleRodClick(rodId) {
 }
 
 function attachEvents() {
-  // Navigation links
   document.querySelectorAll('[data-nav]').forEach(btn => {
     btn.addEventListener('click', () => {
       retroSfx.click();
@@ -1380,7 +1257,6 @@ function attachEvents() {
     });
   });
 
-  // Sound toggle
   const sfxBtn = document.getElementById('toggle-sfx-btn');
   if (sfxBtn) {
     sfxBtn.addEventListener('click', () => {
@@ -1390,7 +1266,6 @@ function attachEvents() {
     });
   }
 
-  // Game mode bindings
   document.querySelectorAll('[data-game-disks]').forEach(btn => {
     btn.addEventListener('click', () => {
       retroSfx.click();
@@ -1507,7 +1382,6 @@ function attachEvents() {
     });
   }
 
-  // Solver mode bindings
   document.querySelectorAll('[data-solver-disks]').forEach(btn => {
     btn.addEventListener('click', () => {
       retroSfx.click();
@@ -1616,9 +1490,9 @@ function render() {
   else if (state.view === 'visualizer') mainHtml = renderSolverHtml();
 
   root.innerHTML = `
-    <div class="min-h-screen flex flex-col text-[#1e1e24]">
+    <div class="app-shell">
       ${renderNavbarHtml()}
-      <main class="flex-1 pb-16">${mainHtml}</main>
+      <main class="main-content">${mainHtml}</main>
       ${renderFooterHtml()}
     </div>
   `;
@@ -1626,5 +1500,4 @@ function render() {
   attachEvents();
 }
 
-// Initial mount
 render();

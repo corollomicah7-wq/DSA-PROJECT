@@ -1,6 +1,0 @@
-{
-  "name": "Tower of Hanoi DSA Lab",
-  "description": "An interactive, educational Tower of Hanoi game and DSA learning platform featuring recursion call stacks, LIFO memory visualization, and step-by-step algorithm animation.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
