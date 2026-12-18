@@ -1,225 +1,704 @@
-@font-face {
-  font-family: "PixelGame";
-  src: url("fonts/PixelGame.otf") format("opentype");
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
 :root {
-  --asphalt: #23272b;
-  --asphalt-2: #2d3237;
-  --paint: #f2c230;
-  --concrete: #e4e1da;
-  --ink: #15181b;
-  --muted: #6d7378;
-  --ok: #2f8f5b;
-  --bad: #c8412f;
---font: "VT323", monospace;
---pixel: "PixelGame", monospace;
+  --bg-cream: #f5ebd6;
+  --card-surface: #fffdf7;
+  --border-dark: #1e1e24;
+  --accent-green: #5b8c5a;
+  --accent-green-bright: #4e9a51;
+  --accent-pink: #e8a5b8;
+  --accent-yellow: #ecc34b;
+  --accent-red: #d65a47;
+  --screen-bg: #141e16;
+  --screen-text: #7ce87c;
+  --asphalt: #2b2f36;
+
+  --font-header: 'Press Start 2P', 'Pixelify Sans', monospace;
+  --font-body: 'VT323', monospace;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+}
 
 body {
   margin: 0;
-  background: var(--concrete);
-  color: var(--ink);
-  font-family: var(--font);
-  line-height: 1.45;
+  padding: 16px;
+  background-color: var(--bg-cream);
+  background-image:
+    linear-gradient(to right, rgba(30, 30, 36, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 30, 36, 0.06) 1px, transparent 1px);
+  background-size: 16px 16px;
+  color: var(--border-dark);
+  font-family: var(--font-body);
+  font-size: 22px;
+  line-height: 1.4;
 }
 
-.top { padding: 28px 24px 8px; max-width: 1100px; margin: 0 auto; }
-.top h1 { margin: 0; font-size: 5rem; font-weight: 800; letter-spacing: .5px; }
-.top p { margin: 4px 0 0; color: var(--muted); }
-
-main { max-width: 1100px; margin: 0 auto; padding: 16px 24px 48px; }
-
-/* ---------- Garage lane ---------- */
-.garage-wrap {
-  background: var(--asphalt);
-  border-radius: 20px;
-  padding: 16px 16px 16px;
-  overflow-x: auto;
-}
-.lane {
-  position: relative;
-  min-width: 800px;
-  height: 244px;               /* 70 entrance + 104 parking + 70 exit */
-  background: var(--asphalt-2);
-  border-top: 4px solid var(--paint);
-  border-bottom: 4px solid var(--paint);
-  overflow: hidden;
+/* ARCADE STATUS BAR */
+.arcade-status-bar {
+  max-width: 1200px;
+  margin: 0 auto 20px auto;
+  padding: 12px 18px;
+  background-color: var(--card-surface);
+  border: 4px solid var(--border-dark);
+  box-shadow: 4px 4px 0px var(--border-dark);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-family: var(--font-header);
+  font-size: 13px;
 }
 
-.slot {
-  position: absolute;
-  top: 70px;
-  height: 104px;
-  width: 10%;
-  border-right: 2px dashed rgba(242, 194, 48, .55);
-  color: rgba(255, 255, 255, .28);
-  font-size: .8rem;
-  padding: 4px 0 0 6px;
-  
-}
-.slot:last-of-type { border-right: none; }
-.slot::after {
-  content: "P";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 3.4rem;
-  font-weight: 700;
-  color: rgba(242, 194, 48, .35);
-  pointer-events: none;
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.road {
-  position: absolute;
-  left: 0; right: 0;
-  height: 70px;
-  color: rgba(255, 255, 255, .35);
-  font-size: .85rem;
+.hearts {
+  color: var(--accent-red);
+  font-size: 20px;
+  letter-spacing: 4px;
+  text-shadow: 2px 2px 0px var(--border-dark);
+}
+
+.heart.lost {
+  color: #b5afa2;
+  text-shadow: none;
+}
+
+/* 8-BIT PIXEL FRAMES */
+.pixel-frame {
+  background-color: var(--card-surface);
+  border: 4px solid var(--border-dark);
+  box-shadow:
+    4px 4px 0px var(--border-dark),
+    inset -4px -4px 0px rgba(30, 30, 36, 0.08);
+}
+
+/* HEADER */
+.top {
+  max-width: 1200px;
+  margin: 0 auto 24px auto;
+  padding: 20px;
+  text-align: center;
+  background-color: var(--accent-yellow);
+}
+
+.header-badge {
+  display: inline-block;
+  background: var(--border-dark);
+  color: var(--card-surface);
+  font-family: var(--font-header);
+  font-size: 10px;
   padding: 6px 10px;
-  background: repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0 24px, transparent 24px 48px) center / 100% 2px no-repeat;
+  margin-bottom: 10px;
 }
-.road-in  { top: 0; }
-.road-out { bottom: 0; text-align: right; }
 
-.gate {
+.top h1 {
+  font-family: var(--font-header);
+  font-size: clamp(18px, 3.5vw, 30px);
+  margin: 0 0 8px 0;
+  text-shadow: 3px 3px 0px var(--card-surface);
+}
+
+.top .subtitle {
+  font-family: var(--font-header);
+  font-size: 11px;
+  margin: 0;
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 24px;
+}
+
+@media (max-width: 860px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.garage-wrap,
+.panel {
+  padding: 20px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+h2 {
+  font-family: var(--font-header);
+  font-size: 14px;
+  margin: 0 0 16px 0;
+  padding-bottom: 8px;
+  border-bottom: 3px solid var(--border-dark);
+}
+
+.section-header h2 {
+  margin-bottom: 0;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.badge {
+  font-family: var(--font-header);
+  font-size: 10px;
+  padding: 5px 8px;
+  border: 3px solid var(--border-dark);
+  color: var(--border-dark);
+}
+
+.badge-yellow { background-color: var(--accent-yellow); }
+.badge-pink { background-color: var(--accent-pink); }
+.badge-green { background-color: var(--accent-green); color: #fffdf7; }
+
+/* =========================================================
+   TILTED ROAD + STANDING 3D BARRIER/LIGHTS/SIGNS + MODERN CAR
+   ========================================================= */
+.single-lane-wrapper {
+  width: 100%;
+  overflow: hidden;
+  background: #1a1d22;
+  border: 4px solid var(--border-dark);
+  padding: 24px 12px;
+}
+
+.single-lane-track {
+  width: 100%;
+  height: 150px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 10px 14px 10px;
+}
+
+/* Tilted road bed na walang broken line sa gitna ng aspalto */
+.single-lane-track::before {
+  content: '';
   position: absolute;
+  left: 0;
   right: 0;
-  width: 6px;
-  height: 70px;
-  background: repeating-linear-gradient(45deg, var(--bad) 0 8px, #fff 8px 16px);
+  bottom: 2px;
+  height: 64px;
+  background-color: var(--asphalt);
+  border-top: 4px solid #fffdf7;
+  border-bottom: 4px solid var(--border-dark);
+  transform: perspective(650px) rotateX(24deg);
+  transform-origin: bottom center;
+  box-shadow: 0 8px 0px #111317;
+  z-index: 1;
+}
+
+/* Nakatayo at paharap sa screen ang Entrance & Exit Gates */
+.end-gate {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  z-index: 30;
+  position: relative;
+  flex-shrink: 0;
+  margin-bottom: 8px;
+}
+
+.gate-sign {
+  font-family: var(--font-header);
+  font-size: 7px;
+  padding: 5px 6px;
+  border: 2.5px solid var(--border-dark);
+  color: #fff;
+  box-shadow: 2px 3px 0px var(--border-dark);
+}
+
+.sign-in { background-color: var(--accent-green-bright); }
+.sign-out { background-color: var(--accent-red); }
+
+.toll-booth {
+  width: 28px;
+  height: 44px;
+  background: var(--card-surface);
+  border: 2.5px solid var(--border-dark);
+  box-shadow: 2px 3px 0px var(--border-dark);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Nakatayong Signal Light sa itaas ng Toll Booth */
+.toll-signal {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  background-color: #2f333a;
+  border: 2.5px solid var(--border-dark);
+  box-shadow: 2px 2px 0px var(--border-dark);
+}
+
+.toll-signal.light-green {
+  background-color: #39ff14;
+  box-shadow: 0 0 12px #39ff14, 2px 2px 0px var(--border-dark);
+}
+
+.toll-signal.light-red {
+  background-color: #ff2a2a;
+  box-shadow: 0 0 12px #ff2a2a, 2px 2px 0px var(--border-dark);
+}
+
+.booth-roof {
+  background: var(--accent-yellow);
+  font-family: var(--font-header);
+  font-size: 6px;
+  text-align: center;
+  padding: 2px 0;
+  border-bottom: 2px solid var(--border-dark);
+}
+
+.booth-window {
+  flex: 1;
+  margin: 2px;
+  background: #7ce87c;
+  border: 1.5px solid var(--border-dark);
+}
+
+/* Nakatayong 3D Barrier Post + Arm na humaharang at umaangat pataas patalikod paharap sa screen */
+.barrier-post {
+  width: 11px;
+  height: 44px;
+  background: var(--accent-yellow);
+  border: 2.5px solid var(--border-dark);
+  box-shadow: 2px 3px 0px var(--border-dark);
+  position: relative;
+  z-index: 32;
+  transform-style: preserve-3d;
+}
+
+.barrier-arm {
+  position: absolute;
+  bottom: 6px;
+  left: 5px;
+  width: 10px;
+  height: 54px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--accent-red) 0px,
+    var(--accent-red) 9px,
+    #fffdf7 9px,
+    #fffdf7 18px
+  );
+  border: 2px solid var(--border-dark);
+  box-shadow: 2px 3px 0px rgba(0, 0, 0, 0.65);
+  transform-origin: bottom center;
+  transform: rotateX(0deg) rotate(0deg);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 36;
+}
+
+.exit-gate .barrier-arm {
+  left: auto;
+  right: 5px;
+}
+
+.barrier-arm.open {
+  transform: rotateX(-72deg) rotate(-22deg);
+}
+
+.exit-gate .barrier-arm.open {
+  transform: rotateX(-72deg) rotate(22deg);
+}
+
+/* 10 Slots na nakalapat at nakasakto sa mismong kalsada na may malaking P sa gitna */
+.slots-row {
+  flex: 1;
+  height: 44px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0 6px;
+  position: relative;
+  z-index: 5;
+  margin-bottom: 4px;
+  align-items: center;
+}
+
+.slot-box {
+  height: 100%;
+  border: 2px dashed rgba(255, 253, 247, 0.75);
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 2px 3px;
+  position: relative;
+}
+
+.slot-number {
+  font-family: var(--font-header);
+  font-size: 14px;
+  color: var(--accent-yellow);
+  background: transparent;
+  padding: 0;
+  line-height: 1;
+  text-shadow: 2px 2px 0px var(--border-dark);
+}
+
+/* =========================================================
+   PACURVE MODERN CAR (INSPIRED BY MODERN AERODYNAMIC CARS)
+   ========================================================= */
+.cars-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.car-3d {
+  position: absolute;
+  top: 67px;
+  bottom: auto;
+  left: -92px;
+  width: 84px;
+  height: 42px;
+  transition: left 1.2s ease-out;
+}
+
+.car-shadow {
+  position: absolute;
+  left: 7px;
+  right: 5px;
+  bottom: -1px;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.78);
+  border-radius: 999px !important;
+  z-index: 1;
+}
+
+/* Smooth curved roofline inspired by modern fastbacks & sedans */
+.car-roof-modern {
+  position: absolute;
+  top: 2px;
+  left: 15px;
+  width: 46px;
+  height: 15px;
+  clip-path: none;
+  border-radius: 14px 20px 4px 6px !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(0, 0, 0, 0.16) 100%
+  ), var(--car-color, #4a90e2);
+  border: 2px solid var(--border-dark);
+  z-index: 2;
+}
+
+.car-glass-group {
+  position: absolute;
+  top: 4px;
+  left: 19px;
+  width: 38px;
+  height: 9px;
+  display: flex;
+  gap: 3px;
   z-index: 3;
 }
-.gate-in  { top: 0; }
-.gate-out { bottom: 0; }
 
-.capacity { min-width: 800px; display: flex; align-items: center; gap: 12px; margin-top: 12px; color: #fff; }
-.bar { flex: 1; height: 8px; background: #3a4046; border-radius: 99px; overflow: hidden; }
-.bar-fill { height: 100%; width: 0; background: var(--ok); transition: width .5s ease, background .3s; }
-.bar-fill.full { background: var(--bad); }
+.car-window-pane {
+  flex: 1;
+  height: 100%;
+  background: linear-gradient(160deg, #aeeeff 0%, #2c5364 55%, #141e30 100%);
+  border: 1.5px solid #14171c;
+}
 
-/* ---------- Cars ---------- */
-.car {
+.car-window-pane.rear {
+  clip-path: none;
+  border-radius: 8px 2px 2px 4px !important;
+}
+
+.car-window-pane.front {
+  clip-path: none;
+  border-radius: 2px 10px 4px 2px !important;
+}
+
+/* Sculpted curved body with smooth hood, shoulder line, and rounded bumpers */
+.car-body-modern {
   position: absolute;
-  top: 14px;
-  width: 8.8%;
-  height: 76px;
-  border-radius: 12px 8px 8px 12px;
-  background: hsl(var(--hue, 200) 60% 48%);
-  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .18);
-  transition: left .7s ease-in-out, top .7s ease-in-out, box-shadow .3s;
-  z-index: 2;
+  top: 13px;
+  left: 0;
+  width: 84px;
+  height: 19px;
+  clip-path: none;
+  border-radius: 9px 14px 7px 7px !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    transparent 45%,
+    rgba(0, 0, 0, 0.36) 100%
+  ), var(--car-color, #4a90e2);
+  border: 2px solid var(--border-dark);
+  z-index: 3;
+}
+
+/* Smooth curved character line along the side */
+.car-crease-line {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* Sleek curved LED DRL Headlight & Taillight */
+.car-led-headlight {
+  position: absolute;
+  top: 6px;
+  right: 2px;
+  width: 10px;
+  height: 4px;
+  clip-path: none;
+  border-radius: 2px 8px 2px 6px !important;
+  background: #ecfcff;
+  border: 1px solid #14171c;
+  box-shadow: 0 0 6px #9be7ff;
+}
+
+.car-led-taillight {
+  position: absolute;
+  top: 6px;
+  left: 2px;
+  width: 8px;
+  height: 4px;
+  clip-path: none;
+  border-radius: 7px 2px 6px 2px !important;
+  background: #ff3b30;
+  border: 1px solid #14171c;
+  box-shadow: 0 0 5px #ff3b30;
+}
+
+/* Smooth flush door handle */
+.car-door-handle {
+  position: absolute;
+  top: 4px;
+  left: 45px;
+  width: 7px;
+  height: 2px;
+  border-radius: 999px !important;
+  background: #1e1e24;
+}
+
+/* Plate number sa gilid ng katawan ng kotse */
+.car-body-plate {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #fffdf7;
+  color: #1e1e24;
+  border: 1.5px solid #1e1e24;
+  border-radius: 2px !important;
+  box-shadow: 1px 1px 0px #1e1e24;
+  font-family: var(--font-header);
+  font-size: 5px;
+  line-height: 1;
+  padding: 2px 3px;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+  z-index: 6;
+}
+
+/* Bilog na gulong, alloy rim, at hubcap */
+.tire {
+  position: absolute;
+  bottom: 0;
+  width: 15px;
+  height: 15px;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, #2a2e35 58%, #101215 62%);
+  border: 2px solid #0b0c0e;
+  box-shadow: 0 0 0 2px #1a1d22;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-/* roof */
-.car::before {
-  content: "";
-  position: absolute;
-  left: 22%; right: 14%; top: 9px; bottom: 9px;
-  background: rgba(255, 255, 255, .22);
-  border-radius: 8px;
+
+.tire-fl,
+.tire-fr {
+  right: 12px;
 }
-/* headlights (the car faces left, into the garage) */
-.car::after {
-  content: "";
-  position: absolute;
-  left: 0; top: 8px;
-  width: 5px; height: 60px;
-  background:
-    linear-gradient(#ffe98a, #ffe98a) top / 100% 14px no-repeat,
-    linear-gradient(#ffe98a, #ffe98a) bottom / 100% 14px no-repeat;
-  border-radius: 3px;
+
+.tire-rl,
+.tire-rr {
+  left: 12px;
 }
-.car .plate {
+
+.tire::before {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50% !important;
+  background: #d8dee9;
+  border: 1.5px solid #3b4252;
+}
+
+.tire::after {
+  content: '';
   position: relative;
-  z-index: 1;
-  background: #fff;
-  color: var(--ink);
-  font-size: .62rem;
-  font-weight: 700;
-  padding: 2px 4px;
-  border-radius: 3px;
-  white-space: nowrap;
-  max-width: 90%;
-  overflow: hidden;
+  width: 4px;
+  height: 4px;
+  border-radius: 50% !important;
+  background: #1e1e24;
+  z-index: 2;
 }
-.car.top-car { box-shadow: 0 0 0 3px var(--paint), inset 0 -6px 0 rgba(0, 0, 0, .18); }
 
-/* ---------- Panels ---------- */
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
-@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
-
-.panel { background: #fff; border-radius: 14px; padding: 20px; }
-.panel h2 { margin: 0 0 12px; font-size: 1.8rem; }
-.panel h2:not(:first-child) { margin-top: 24px; }
-
-label { display: block; margin: 12px 0 4px; font-size: .92rem; color: var(--muted); }
-label b { color: var(--ink); }
-
-input {
-  width: 100%;
-  padding: 10px 12px;
-  font: inherit;
-  font-size: 1.05rem;
-  border: 2px solid #cfcbc2;
-  border-radius: 8px;
-  background: #faf9f6;
+.car-3d.is-moving .tire {
+  animation: spinWheel 0.25s linear infinite;
 }
-input:focus-visible, button:focus-visible { outline: 3px solid var(--paint); outline-offset: 1px; }
-#plate { text-transform: uppercase; letter-spacing: 1px; }
 
-.buttons { display: flex; gap: 10px; margin-top: 16px; }
-button {
-  font: inherit;
-  font-weight: 700;
-  padding: 10px 18px;
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  background: var(--paint);
-  color: var(--ink);
+@keyframes spinWheel {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+/* CONTROLS & BUTTONS */
+.buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.btn-arcade {
+  flex: 1;
+  font-family: var(--font-header);
+  font-size: 11px;
+  padding: 14px 10px;
+  border: 4px solid var(--border-dark);
+  box-shadow: 4px 4px 0px var(--border-dark);
   cursor: pointer;
 }
-button:disabled { opacity: .5; cursor: wait; }
-button.ghost { background: transparent; }
 
-.message { margin: 16px 0 0; padding: 10px 12px; border-radius: 8px; background: #efede8; }
-.message.ok { background: #dff1e6; color: #1b5a38; }
-.message.error { background: #f8dfda; color: #8f2a1c; }
-
-.result { margin-top: 12px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 8px; font-size: 1.05rem; }
-.result strong { font-size: 1.2rem; }
-
-/* ---------- Stack list + table ---------- */
-.stack-list { margin: 0; padding-left: 24px; min-height: 24px; }
-.stack-list li { padding: 2px 0; }
-.stack-list li:first-child { font-weight: 700; }
-.stack-list .tag { color: var(--muted); font-weight: 400; font-size: .85rem; }
-.empty { color: var(--muted); list-style: none; margin-left: -24px; }
-
-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e6e3dc; }
-th { color: var(--muted); font-weight: 600; }
-.in { color: var(--ok); font-weight: 700; }
-.out { color: var(--muted); }
-
-@media (prefers-reduced-motion: reduce) {
-  .car, .bar-fill { transition: none; }
+.btn-start {
+  background-color: var(--accent-green-bright);
+  color: var(--card-surface);
 }
 
-.capacity { display: none; }
-.lane-labels { display: none; }
+.btn-reset {
+  background-color: var(--accent-red);
+  color: var(--card-surface);
+}
 
-.top h1,
-.panel h2,
-button,
-.car .plate,
-.slot::after {
-  font-weight: medium;
+.btn-arcade:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+/* TANGGALIN ANG SYSTEM LOG // TERMINAL SA BABA NG CONTROLS */
+.handheld-screen,
+.terminal-box,
+.system-log,
+.screen-header,
+#message {
+  display: none !important;
+}
+
+/* AUTO LOOP BOX (ISANG BUTTON LANG FOR AUTO LOOP) */
+.auto-loop-box {
+  margin-top: 16px;
+  padding: 12px;
+  background-color: var(--card-surface);
+  border: 4px solid var(--border-dark);
+  box-shadow: 4px 4px 0px var(--border-dark);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.btn-auto-loop-single {
+  width: 100%;
+  font-family: var(--font-header);
+  font-size: 11px;
+  padding: 14px 12px;
+  background-color: var(--accent-pink);
+  color: var(--border-dark);
+  border: 4px solid var(--border-dark);
+  box-shadow: 4px 4px 0px var(--border-dark);
+  cursor: pointer;
+}
+
+.btn-auto-loop-single:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+.btn-auto-loop-single.is-active {
+  background-color: var(--accent-green-bright);
+  color: var(--card-surface);
+}
+
+/* STACK LIST & RECORDS TABLE */
+.stack-list {
+  margin: 0 0 22px 0;
+  padding-left: 28px;
+  min-height: 44px;
+}
+
+.stack-list li {
+  background: var(--accent-pink);
+  border: 3px solid var(--border-dark);
+  box-shadow: 3px 3px 0px var(--border-dark);
+  padding: 6px 12px;
+  margin-bottom: 8px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 3px solid var(--border-dark);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card-surface);
+}
+
+th {
+  font-family: var(--font-header);
+  font-size: 10px;
+  background-color: var(--accent-yellow);
+  color: var(--border-dark);
+  padding: 10px 8px;
+  text-align: left;
+  border-bottom: 3px solid var(--border-dark);
+}
+
+td {
+  padding: 8px;
+  border-bottom: 2px solid var(--border-dark);
+  font-size: 20px;
 }

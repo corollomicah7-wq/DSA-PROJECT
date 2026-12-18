@@ -1,315 +1,361 @@
-const CAPACITY = 10;
-const STORAGE_KEY = "lifo-parking-garage-v1";
-const STEP_MS = 700;    
-const ANIMATION_MS = STEP_MS * 2;
-const ENTRY_TOP = 0;     // entrance road
-const PARK_TOP  = 84;    // parking row
-const EXIT_TOP  = 168;   // exit road
+const MAX_SLOTS = 10;
+const CAR_COLORS = ['#d65a47', '#ecc34b', '#5b8c5a', '#e8a5b8', '#4a90e2', '#e67e22', '#9b59b6'];
 
-/* ---------- 1. The Stack ---------- */
-class Stack {
-  constructor(capacity) {
-    this.items = [];          // items[0] = bottom (back of garage), last item = top (at the gate)
-    this.capacity = capacity;
+let stack = [];
+let records = [];
+let usedPlates = new Set();
+let score = 0;
+let level = 1;
+let lives = 3;
+let isAnimating = false;
+let autoStackTimer = null;
+let isAutoRunning = false;
+
+const laneTrack = document.getElementById('lane');
+const slotsRow = document.getElementById('slotsRow');
+const carsLayer = document.getElementById('carsLayer');
+const barrierIn = document.getElementById('barrierIn');
+const barrierOut = document.getElementById('barrierOut');
+const signalIn = document.getElementById('signalIn');
+const signalOut = document.getElementById('signalOut');
+const barFillEl = document.getElementById('barFill');
+const slotCounter = document.getElementById('slotCounter');
+const btnArrive = document.getElementById('btnArrive');
+const btnDepart = document.getElementById('btnDepart');
+const resetBtn = document.getElementById('reset');
+const incomingPlateDisplay = document.getElementById('incomingPlateDisplay');
+const topPlateDisplay = document.getElementById('topPlateDisplay');
+const stackListEl = document.getElementById('stackList');
+const recordsEl = document.getElementById('records');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const levelDisplay = document.getElementById('levelDisplay');
+const heartsDisplay = document.getElementById('heartsDisplay');
+
+let btnAutoLoopEl = null;
+
+function mountAutoLoopUI() {
+  const logHeader = Array.from(document.querySelectorAll('div, p, h3, span')).find((el) =>
+    el.textContent && el.textContent.trim() === 'SYSTEM LOG // TERMINAL'
+  );
+  const terminalContainer =
+    document.querySelector('.handheld-screen, .auto-stack-box, .auto-stack-box-container') ||
+    logHeader?.parentElement ||
+    null;
+
+  if (terminalContainer) {
+    terminalContainer.remove();
   }
-  push(item) {
-    if (this.isFull()) return false;
-    this.items.push(item);
-    return true;
+
+  const controlsParent =
+    document.querySelector('.buttons')?.parentElement ||
+    document.querySelector('.garage-wrap') ||
+    null;
+
+  if (!controlsParent) return;
+
+  let loopWrap = document.getElementById('autoLoopOnlyWrap');
+  if (!loopWrap) {
+    loopWrap = document.createElement('div');
+    loopWrap.id = 'autoLoopOnlyWrap';
+    loopWrap.className = 'auto-loop-box';
+    controlsParent.appendChild(loopWrap);
   }
-  pop() {
-    return this.items.pop(); // undefined when empty
-  }
-  peek() {
-    return this.items[this.items.length - 1];
-  }
-  contains(item) {
-    return this.items.includes(item);
-  }
-  size()    { return this.items.length; }
-  isEmpty() { return this.items.length === 0; }
-  isFull()  { return this.items.length === this.capacity; }
+
+  loopWrap.innerHTML = `
+    <button type="button" id="btnAutoLoop" class="btn-auto-loop-single">AUTO LOOP: OFF</button>
+  `;
+
+  btnAutoLoopEl = document.getElementById('btnAutoLoop');
+  btnAutoLoopEl?.addEventListener('click', () => {
+    toggleAutoLoop();
+  });
 }
 
-/* ---------- 2. State ---------- */
-const garage = new Stack(CAPACITY);
-// records[plate] = { arrivals: number, departures: number }
-let records = {};
-let busy = false; // true while a car is animating
-
-/* ---------- 3. Page elements ---------- */
-const lane = document.getElementById("lane");
-const plateInput = document.getElementById("plate");
-const actionInput = document.getElementById("action");
-const goBtn = document.getElementById("go");
-const resetBtn = document.getElementById("reset");
-const messageEl = document.getElementById("message");
-const resultEl = document.getElementById("result");
-const stackListEl = document.getElementById("stackList");
-const recordsEl = document.getElementById("records");
-
-/* ---------- 4. Saving (survives page refresh) ---------- */
-function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ stack: garage.items, records }));
+function stopAutoLoop() {
+  isAutoRunning = false;
+  if (autoStackTimer) {
+    clearInterval(autoStackTimer);
+    autoStackTimer = null;
+  }
+  if (btnAutoLoopEl) {
+    btnAutoLoopEl.textContent = 'AUTO LOOP: OFF';
+    btnAutoLoopEl.classList.remove('is-active');
+  }
 }
 
-function load() {
-  try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (data && Array.isArray(data.stack)) {
-      garage.items = data.stack.slice(0, CAPACITY);
-      records = data.records || {};
+function toggleAutoLoop() {
+  if (isAutoRunning) {
+    stopAutoLoop();
+    return;
+  }
+
+  isAutoRunning = true;
+  if (btnAutoLoopEl) {
+    btnAutoLoopEl.textContent = 'AUTO LOOP: ON';
+    btnAutoLoopEl.classList.add('is-active');
+  }
+
+  autoStackTimer = setInterval(async () => {
+    if (isAnimating || lives === 0) return;
+    if (stack.length < 4) {
+      await handleArrival();
+    } else if (stack.length >= MAX_SLOTS) {
+      await handleDeparture();
+    } else {
+      Math.random() < 0.65 ? await handleArrival() : await handleDeparture();
     }
-  } catch (e) {
-    // bad or missing data: start with an empty garage
+  }, 4200);
+}
+
+const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+
+function generateUniquePlate() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let plate = '';
+  do {
+    let prefix = '';
+    for (let i = 0; i < 3; i++) {
+      prefix += letters[Math.floor(Math.random() * letters.length)];
+    }
+    const nums = String(Math.floor(1000 + Math.random() * 9000));
+    plate = `${prefix} ${nums}`;
+  } while (usedPlates.has(plate));
+
+  usedPlates.add(plate);
+  return plate;
+}
+
+function initGarageSlots() {
+  if (!slotsRow) return;
+  slotsRow.innerHTML = '';
+
+  for (let i = 0; i < MAX_SLOTS; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'slot-box';
+    slot.dataset.slotIndex = i;
+    slot.innerHTML = `<span class="slot-number">P</span>`;
+    slotsRow.appendChild(slot);
   }
 }
 
-/* ---------- 5. Drawing ---------- */
-function buildSlots() {
-  for (let i = 0; i < CAPACITY; i++) {
-    const slot = document.createElement("div");
-    slot.className = "slot";
-    slot.style.left = i * 10 + "%";
-    slot.textContent = i + 1;
-    lane.insertBefore(slot, lane.querySelector(".gate"));
-  }
+function getSlotLeftPosition(slotIndex) {
+  const slotEl = document.querySelector(`.slot-box[data-slot-index="${slotIndex}"]`);
+  if (!slotEl || !slotsRow) return 120 + slotIndex * 82;
+  const carWidth = 82;
+  return slotsRow.offsetLeft + slotEl.offsetLeft + (slotEl.offsetWidth - carWidth) / 2;
 }
 
-function slotLeft(index) {
-  return index * 10 + 0.6 + "%";
-}
+function create3DCarElement(carObj) {
+  if (!carsLayer) return null;
+  const car = document.createElement('div');
+  car.className = 'car-3d is-moving';
+  car.id = `car-${carObj.id}`;
+  car.style.left = '-92px';
+  car.style.setProperty('--car-color', carObj.color);
 
-// Gives each plate its own colour so cars are easy to tell apart
-function hueFromPlate(plate) {
-  let h = 0;
-  for (const ch of plate) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return h;
-}
-
-function findCarEl(plate) {
-  return [...lane.querySelectorAll(".car")].find((c) => c.dataset.plate === plate);
-}
-
-function createCarEl(plate) {
-  const car = document.createElement("div");
-  car.className = "car";
-  car.dataset.plate = plate;
-  car.style.setProperty("--hue", hueFromPlate(plate));
-  const tag = document.createElement("span");
-  tag.className = "plate";
-  tag.textContent = plate;
-  car.appendChild(tag);
+  car.innerHTML = `
+    <div class="car-shadow"></div>
+    <div class="car-roof-modern"></div>
+    <div class="car-glass-group">
+      <div class="car-window-pane rear"></div>
+      <div class="car-window-pane front"></div>
+    </div>
+    <div class="car-body-modern">
+      <div class="car-crease-line"></div>
+      <div class="car-led-taillight"></div>
+      <div class="car-door-handle"></div>
+      <div class="car-led-headlight"></div>
+    </div>
+    <div class="car-body-plate">${carObj.plate}</div>
+    <div class="tire tire-rl"></div>
+    <div class="tire tire-fl"></div>
+  `;
+  carsLayer.appendChild(car);
   return car;
 }
 
-function driveIn(plate, index) {
-  const car = createCarEl(plate);
-  car.style.transition = "none";            // walang animation sa starting position
-  car.style.left = "104%";
-  car.style.top = ENTRY_TOP + "px";
-  lane.appendChild(car);
-  void car.offsetWidth;
-  car.style.transition = "";                // ibalik ang animation ng CSS
+function updateStats(pointsDelta = 0, loseLife = false) {
+  score = Math.max(0, score + pointsDelta);
+  level = Math.floor(score / 500) + 1;
+  if (loseLife && lives > 0) lives--;
 
-  car.style.left = slotLeft(index);         // hakbang 1: pakaliwa sa entrance road
-  setTimeout(() => {
-    car.style.top = PARK_TOP + "px";        // hakbang 2: pababa sa slot
-  }, STEP_MS);
-}
+  if (scoreDisplay) scoreDisplay.textContent = String(score).padStart(5, '0');
+  if (levelDisplay) levelDisplay.textContent = String(level).padStart(2, '0');
 
-// Paglabas: bumaba sa exit road, tapos pakanan palabas
-function driveOut(plate) {
-  const car = findCarEl(plate);
-  if (!car) return;
-  car.style.top = EXIT_TOP + "px";          // hakbang 1: pababa sa exit road
-  setTimeout(() => {
-    car.style.left = "104%";                // hakbang 2: pakanan palabas
-  }, STEP_MS);
-  setTimeout(() => car.remove(), ANIMATION_MS);
-}
-
-// Draw every car without animation (used on page load)
-function drawAllCars() {
-  lane.querySelectorAll(".car").forEach((c) => c.remove());
-  garage.items.forEach((plate, i) => {
-    const car = createCarEl(plate);
-    car.style.left = slotLeft(i);
-    car.style.top = PARK_TOP + "px";
-    lane.appendChild(car);
-  });
-}
-
-function refreshUI() {
-  // highlight the top car
-  lane.querySelectorAll(".car").forEach((c) => c.classList.remove("top-car"));
-  if (!garage.isEmpty()) {
-    const topEl = findCarEl(garage.peek());
-    if (topEl) topEl.classList.add("top-car");
-  }
-
-  // stack list (top first)
-  stackListEl.innerHTML = "";
-  if (garage.isEmpty()) {
-    const li = document.createElement("li");
-    li.className = "empty";
-    li.textContent = "The garage is empty.";
-    stackListEl.appendChild(li);
-  } else {
-    [...garage.items].reverse().forEach((plate, i, arr) => {
-      const li = document.createElement("li");
-      li.textContent = plate + " ";
-      if (i === 0) li.appendChild(tagSpan("top, leaves first"));
-      if (i === arr.length - 1 && arr.length > 1) li.appendChild(tagSpan("bottom, arrived first"));
-      stackListEl.appendChild(li);
+  if (heartsDisplay) {
+    heartsDisplay.querySelectorAll('.heart').forEach((h, idx) => {
+      h.classList.toggle('lost', idx >= lives);
     });
   }
+}
 
-  // records table
-  recordsEl.innerHTML = "";
-  const plates = Object.keys(records).sort();
-  if (plates.length === 0) {
-    recordsEl.innerHTML = '<tr><td colspan="4" class="out">No cars yet.</td></tr>';
+function renderUI() {
+  if (slotCounter) slotCounter.textContent = `OCCUPIED: ${stack.length} / ${MAX_SLOTS}`;
+  if (incomingPlateDisplay) incomingPlateDisplay.textContent = '---';
+  if (topPlateDisplay) {
+    topPlateDisplay.textContent = stack.length > 0
+      ? `${stack[stack.length - 1].plate} (P${stack.length})`
+      : 'NONE (EMPTY)';
   }
-  plates.forEach((plate) => {
-    const r = records[plate];
-    const parked = garage.contains(plate);
-    const tr = document.createElement("tr");
-    tr.innerHTML =
-      `<td>${plate}</td><td>${r.arrivals}</td><td>${r.departures}</td>` +
-      `<td class="${parked ? "in" : "out"}">${parked ? "Parked" : "Left"}</td>`;
-    recordsEl.appendChild(tr);
-  });
+
+  if (stackListEl) {
+    stackListEl.innerHTML = '';
+    if (stack.length === 0) {
+      stackListEl.innerHTML = '<li style="background:#e6dcc6;">Garage is empty (LIFO Stack Ready)</li>';
+    } else {
+      for (let i = stack.length - 1; i >= 0; i--) {
+        const item = stack[i];
+        const isTop = i === stack.length - 1;
+        const li = document.createElement('li');
+        li.style.background = isTop ? '#ecc34b' : '#e8a5b8';
+        li.innerHTML = `<span>${item.plate}</span><span>${isTop ? '★ TOP (EXIT NEXT)' : `Slot P${i + 1}`}</span>`;
+        stackListEl.appendChild(li);
+      }
+    }
+  }
+
+  if (recordsEl) {
+    recordsEl.innerHTML = '';
+    records.slice().reverse().forEach((rec) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><b>${rec.plate}</b></td>
+        <td>${rec.arrived}</td>
+        <td>${rec.departed || '---'}</td>
+        <td>${rec.status}</td>
+      `;
+      recordsEl.appendChild(tr);
+    });
+  }
 }
 
-function tagSpan(text) {
-  const s = document.createElement("span");
-  s.className = "tag";
-  s.textContent = "(" + text + ")";
-  return s;
+function formatTime() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
-function showMessage(text, type) {
-  messageEl.textContent = text;
-  messageEl.className = "message " + type;
-}
-
-function showCounts(plate) {
-  const r = records[plate];
-  if (!r) {
-    resultEl.hidden = true;
+async function handleArrival() {
+  if (stack.length >= MAX_SLOTS) {
+    updateStats(0, true);
     return;
   }
-  resultEl.hidden = false;
-  resultEl.innerHTML =
-    `<strong>${plate}</strong><br>` +
-    `Arrived ${r.arrivals} ${r.arrivals === 1 ? "time" : "times"}, ` +
-    `departed ${r.departures} ${r.departures === 1 ? "time" : "times"}.`;
-}
 
-/* ---------- 6. The two operations ---------- */
-function arrive(plate) {
-  if (garage.contains(plate)) {
-    return fail(plate, `${plate} is already inside the garage.`);
-  }
-  if (garage.isFull()) {
-    return fail(plate, `The garage is full (${CAPACITY} cars). ${plate} cannot enter.`);
-  }
+  isAnimating = true;
+  try {
+    const plate = generateUniquePlate();
+    if (incomingPlateDisplay) incomingPlateDisplay.textContent = plate;
 
-  garage.push(plate);                                  // PUSH
-  if (!records[plate]) records[plate] = { arrivals: 0, departures: 0 };
-  records[plate].arrivals++;
+    const targetSlotIndex = stack.length;
+    const color = CAR_COLORS[records.length % CAR_COLORS.length];
+    const carObj = { id: Date.now(), plate, color };
 
-  driveIn(plate, garage.size() - 1);
-  return succeed(plate, `${plate} entered and parked in slot ${garage.size()}.`);
-}
+    const carEl = create3DCarElement(carObj);
+    await wait(80);
+    if (carEl) carEl.style.left = '12px';
+    await wait(750);
+    if (carEl) carEl.classList.remove('is-moving');
 
-function depart(plate) {
-  if (!garage.contains(plate)) {
-    return fail(plate, `${plate} is not in the garage.`);
-  }
-  if (garage.peek() !== plate) {
-    // LIFO rule: only the top of the stack can leave
-    return fail(
+    barrierIn?.classList.add('open');
+    signalIn?.classList.add('light-green');
+    await wait(550);
+
+    const targetLeft = getSlotLeftPosition(targetSlotIndex);
+    if (carEl) {
+      carEl.classList.add('is-moving');
+      carEl.style.left = `${targetLeft}px`;
+    }
+    await wait(1250);
+
+    if (carEl) carEl.classList.remove('is-moving');
+    barrierIn?.classList.remove('open');
+    signalIn?.classList.remove('light-green');
+
+    stack.push(carObj);
+    records.push({
       plate,
-      `${plate} is blocked. ${garage.peek()} is nearest the gate and must leave first.`
-    );
+      arrived: formatTime(),
+      departed: null,
+      status: `PARKED (P${targetSlotIndex + 1})`
+    });
+
+    updateStats(100, false);
+    renderUI();
+  } finally {
+    isAnimating = false;
+  }
+}
+
+async function handleDeparture() {
+  if (stack.length === 0) {
+    updateStats(0, true);
+    return;
   }
 
-  garage.pop();                                        // POP
-  records[plate].departures++;
+  isAnimating = true;
+  try {
+    const exitSlotIndex = stack.length - 1;
+    const topCar = stack[exitSlotIndex];
 
-  driveOut(plate);
-  return succeed(plate, `${plate} left the garage.`);
-}
+    barrierOut?.classList.add('open');
+    signalOut?.classList.add('light-red');
+    await wait(600);
 
-function succeed(plate, text) {
-  save();
-  showMessage(text, "ok");
-  showCounts(plate);
-  setBusy(true);
-  setTimeout(() => {
-    refreshUI();
-    setBusy(false);
-    plateInput.focus();
-  }, ANIMATION_MS);
-  refreshUI(); // table and list update right away
-}
+    const targetEl = document.getElementById(`car-${topCar.id}`);
+    if (targetEl && laneTrack) {
+      targetEl.classList.add('is-moving');
+      targetEl.style.transition = 'left 3.4s linear';
+      targetEl.style.left = `${laneTrack.clientWidth + 95}px`;
+      await wait(3450);
+      targetEl.remove();
+    }
 
-function fail(plate, text) {
-  showMessage(text, "error");
-  showCounts(plate);
-}
+    barrierOut?.classList.remove('open');
+    signalOut?.classList.remove('light-red');
 
-function setBusy(value) {
-  busy = value;
-  goBtn.disabled = value;
-}
+    stack.pop();
 
-/* ---------- 7. Reading the input ---------- */
-function submit() {
-  if (busy) return;
+    const rec = [...records].reverse().find((r) => r.plate === topCar.plate && !r.departed);
+    if (rec) {
+      rec.departed = formatTime();
+      rec.status = 'EXITED (LIFO)';
+    }
 
-  const plate = plateInput.value.trim().toUpperCase().replace(/\s+/g, " ");
-  const action = actionInput.value.trim().toLowerCase();
-
-  if (!/^[A-Z0-9 -]{2,10}$/.test(plate)) {
-    return showMessage("Enter a plate number with 2 to 10 letters or digits.", "error");
+    updateStats(150, false);
+    renderUI();
+  } finally {
+    isAnimating = false;
   }
-  if (action !== "a" && action !== "d") {
-    return showMessage('Type "a" for arrival or "d" for departure.', "error");
-  }
-
-  if (action === "a") arrive(plate);
-  else depart(plate);
-
-  plateInput.value = "";
-  actionInput.value = "";
 }
 
-function resetGarage() {
-  if (busy) return;
-  if (!confirm("Remove every car and clear all records?")) return;
-  garage.items = [];
-  records = {};
-  save();
-  drawAllCars();
-  resultEl.hidden = true;
-  showMessage("Garage reset.", "ok");
-  refreshUI();
-}
+btnArrive?.addEventListener('click', () => {
+  if (isAnimating || lives === 0) return;
+  handleArrival();
+});
 
-/* ---------- 8. Start ---------- */
-goBtn.addEventListener("click", submit);
-resetBtn.addEventListener("click", resetGarage);
-[plateInput, actionInput].forEach((input) =>
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") submit();
-  })
-);
+btnDepart?.addEventListener('click', () => {
+  if (isAnimating || lives === 0) return;
+  handleDeparture();
+});
 
-buildSlots();
-load();
-drawAllCars();
-refreshUI();
-plateInput.focus();
+resetBtn?.addEventListener('click', () => {
+  if (isAnimating) return;
+  stopAutoLoop();
+  stack = [];
+  records = [];
+  usedPlates.clear();
+  score = 0;
+  level = 1;
+  lives = 3;
+  if (carsLayer) carsLayer.innerHTML = '';
+  if (barFillEl) barFillEl.style.width = '0%';
+  barrierIn?.classList.remove('open');
+  barrierOut?.classList.remove('open');
+  signalIn?.classList.remove('light-green');
+  signalOut?.classList.remove('light-red');
+  updateStats(0, false);
+  renderUI();
+});
+
+// Boot
+initGarageSlots();
+mountAutoLoopUI();
+renderUI();

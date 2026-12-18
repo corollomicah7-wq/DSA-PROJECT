@@ -3,69 +3,136 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>LIFO Parking Garage</title>
+  <title>LIFO Parking Garage — 8-Bit Arcade</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body style="background-color:rgb(252, 252, 110);"></body>
-  <header class="top">
+<body>
+
+  <!-- ARCADE STATUS BAR -->
+  <nav class="arcade-status-bar" aria-label="Arcade status">
+    <div class="status-item">
+      <span class="badge badge-yellow">SCORE</span>
+      <span id="scoreDisplay" class="status-val">00000</span>
+    </div>
+    <div class="status-item">
+      <span class="badge badge-pink">LEVEL</span>
+      <span id="levelDisplay" class="status-val">01</span>
+    </div>
+    <div class="status-item hearts" id="heartsDisplay" aria-label="Lives remaining">
+      <span class="heart">♥</span>
+      <span class="heart">♥</span>
+      <span class="heart">♥</span>
+    </div>
+  </nav>
+
+  <header class="top pixel-frame">
+    <div class="header-badge">8-BIT STACK SIMULATOR</div>
     <h1>PARKING GARAGE</h1>
-    <p>LAST IN, FIRST OUT</p>
+    <p class="subtitle">LAST IN, FIRST OUT (LIFO) • SINGLE-LINE 10-SLOT LANE</p>
   </header>
 
   <main>
-    <!-- THE GARAGE -->
-    <section class="garage-wrap" aria-label="Garage lane">
-
-      <div class="lane" id="lane">
-        <!-- 10 painted slots are added by app.js -->
-        <div class="road road-in" aria-hidden="true">Entrance</div>
-        <div class="road road-out" aria-hidden="true">Exit</div>
-        <div class="gate gate-in" aria-hidden="true"></div>
-        <div class="gate gate-out" aria-hidden="true"></div>
+    <!-- SINGLE-LINE 10-SLOT GARAGE (PERMANENT 3D TILT) -->
+    <section class="garage-wrap pixel-frame" aria-label="Garage lane">
+      <div class="section-header">
+        <h2>GARAGE LANE</h2>
+        <span class="badge badge-green" id="slotCounter">OCCUPIED: 0 / 10</span>
       </div>
 
-      <div class="capacity">
-        <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+      <div class="single-lane-wrapper" id="stageViewport">
+        <div class="single-lane-track" id="lane">
+
+          <!-- ENTRANCE TOLL + BARRIER + GREEN LIGHT -->
+          <div class="end-gate entrance-gate">
+            <div class="gate-sign sign-in">IN ►</div>
+            <div class="toll-booth">
+              <div class="toll-signal" id="signalIn"></div>
+              <div class="booth-roof">IN</div>
+              <div class="booth-window"></div>
+            </div>
+            <div class="barrier-post">
+              <div class="barrier-arm" id="barrierIn"></div>
+            </div>
+          </div>
+
+          <!-- 10 PAHABANG PARKING SLOTS -->
+          <div class="slots-row" id="slotsRow"></div>
+
+          <!-- EXIT TOLL + BARRIER + RED LIGHT -->
+          <div class="end-gate exit-gate">
+            <div class="barrier-post">
+              <div class="barrier-arm" id="barrierOut"></div>
+            </div>
+            <div class="toll-booth">
+              <div class="toll-signal" id="signalOut"></div>
+              <div class="booth-roof">OUT</div>
+              <div class="booth-window"></div>
+            </div>
+            <div class="gate-sign sign-out">OUT ►</div>
+          </div>
+
+          <!-- CARS LAYER -->
+          <div class="cars-layer" id="carsLayer"></div>
+        </div>
       </div>
     </section>
 
     <div class="grid">
       <!-- CONTROLS -->
-      <section class="panel" aria-label="Car at the gate">
+      <section class="panel pixel-frame" aria-label="Car at the gate">
         <h2>CONTROLS</h2>
 
-        <label for="plate">PLATE NUMBER</label>
-        <input id="plate" type="text" maxlength="10" placeholder="e.g. ABC 1234" autocomplete="off" />
-
-        <label for="action">Type <b>a</b> for arrival or <b>d</b> for departure</label>
-        <input id="action" type="text" maxlength="1" placeholder="A or d" autocomplete="off" />
-
-        <div class="buttons">
-          <button id="go" type="button">Send car</button>
-          <button id="reset" type="button" class="ghost">Reset garage</button>
+        <div class="handheld-screen" style="margin-top: 0; margin-bottom: 16px;">
+          <div class="screen-header">AUTO PLATE SCANNER // LIFO MODE</div>
+          <p class="message" style="font-size: 23px;">
+            > NEXT INCOMING: <b id="incomingPlateDisplay">---</b>
+          </p>
+          <p class="message" style="font-size: 21px; color: #ecc34b; margin-top: 4px;">
+            > NEXT LIFO EXIT (TOP): <b id="topPlateDisplay">NONE</b>
+          </p>
         </div>
 
-        <p id="message" class="message" role="status" aria-live="polite">
-          Enter a plate number and press Enter.
-        </p>
+        <div class="buttons">
+          <button id="btnArrive" type="button" class="btn-arcade btn-start">+ ARRIVE</button>
+          <button id="btnDepart" type="button" class="btn-arcade" style="background-color: var(--accent-yellow); color: var(--border-dark);">- DEPART</button>
+        </div>
 
-        <div id="result" class="result" hidden></div>
+        <div class="buttons" style="margin-top: 12px;">
+          <button id="reset" type="button" class="btn-arcade btn-reset">RESET GARAGE</button>
+        </div>
+
+        <!-- HANDHELD DARK SCREEN -->
+        <div class="handheld-screen">
+          <div class="screen-header">SYSTEM LOG // TERMINAL</div>
+          <p id="message" class="message" role="status" aria-live="polite">
+            > Press + ARRIVE to scan plate & enter, or - DEPART for TOP car.
+          </p>
+          <div id="result" class="result" hidden></div>
+        </div>
       </section>
 
       <!-- STACK VIEW + RECORDS -->
-      <section class="panel" aria-label="Stack and records">
-        <h2>Stack (top first)</h2>
+      <section class="panel pixel-frame" aria-label="Stack and records">
+        <h2>STACK (TOP FIRST)</h2>
         <ol id="stackList" class="stack-list"></ol>
 
-        <h2>Car records</h2>
-        <table>
-          <thead>
-            <tr><th>Plate</th><th>Arrived</th><th>Departed</th><th>Status</th></tr>
-          </thead>
-          <tbody id="records"></tbody>
-        </table>
+        <h2>CAR RECORDS</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>PLATE</th>
+                <th>ARRIVED</th>
+                <th>DEPARTED</th>
+                <th>STATUS</th>
+              </tr>
+            </thead>
+            <tbody id="records"></tbody>
+          </table>
+        </div>
       </section>
     </div>
   </main>
