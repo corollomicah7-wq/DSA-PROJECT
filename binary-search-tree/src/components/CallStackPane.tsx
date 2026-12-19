@@ -12,37 +12,37 @@ function getStatusMeta(status: FrameStatus) {
       return {
         label: 'ACTIVE',
         Icon: Activity,
-        textClass: 'text-emerald-300',
-        borderClass: 'border-emerald-500/60',
-        bgClass: 'bg-slate-900',
-        tagBg: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        textClass: 'text-[#18181b]',
+        borderClass: 'border-[#18181b]',
+        bgClass: 'bg-[#f6c945]',
+        tagBg: 'bg-[#fdf6e3] text-[#18181b] border-[#18181b]',
       };
     case 'WAITING':
       return {
         label: 'WAITING',
         Icon: Clock,
-        textClass: 'text-amber-300',
-        borderClass: 'border-amber-500/35',
-        bgClass: 'bg-slate-950/80',
-        tagBg: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+        textClass: 'text-[#f6c945]',
+        borderClass: 'border-[#18181b]',
+        bgClass: 'bg-[#18181b]',
+        tagBg: 'bg-[#f6c945] text-[#18181b] border-[#18181b]',
       };
     case 'BASE_CASE':
       return {
         label: 'BASE CASE',
         Icon: Target,
-        textClass: 'text-sky-300',
-        borderClass: 'border-sky-400/60',
-        bgClass: 'bg-slate-900',
-        tagBg: 'bg-sky-500/15 text-sky-300 border-sky-400/35',
+        textClass: 'text-[#18181b]',
+        borderClass: 'border-[#18181b]',
+        bgClass: 'bg-[#f4a7b9]',
+        tagBg: 'bg-[#fdf6e3] text-[#18181b] border-[#18181b]',
       };
     case 'RETURNING':
       return {
         label: 'RETURNING',
         Icon: CornerUpLeft,
-        textClass: 'text-emerald-300',
-        borderClass: 'border-emerald-400/60',
-        bgClass: 'bg-emerald-950/30',
-        tagBg: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+        textClass: 'text-[#18181b]',
+        borderClass: 'border-[#18181b]',
+        bgClass: 'bg-[#5ca45b]',
+        tagBg: 'bg-[#fdf6e3] text-[#18181b] border-[#18181b]',
       };
   }
 }
@@ -54,31 +54,29 @@ export function CallStackPane({frames}: CallStackPaneProps) {
   return (
     <aside
       aria-label="Recursive call stack memory"
-      className="flex flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40"
+      className="arcade-box flex flex-col overflow-hidden bg-[#fdf6e3]"
     >
       {/* Pane Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-900/80 px-4 py-2.5">
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <Layers className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-          <span className="font-semibold text-slate-200">Call Stack Memory</span>
+      <div className="flex items-center justify-between gap-3 border-b-[3px] border-[#18181b] bg-[#f4a7b9] px-4 py-2.5">
+        <div className="flex items-center gap-2 font-pixel text-[10px] text-[#18181b]">
+          <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>CALL STACK</span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">
-            {frames.length} {frames.length === 1 ? 'frame' : 'frames'}
+          <span className="tabular-nums">
+            {frames.length} {frames.length === 1 ? 'FRAME' : 'FRAMES'}
           </span>
         </div>
-        <span className="font-mono text-[11px] text-slate-500">Top of Stack ↑</span>
+        <span className="font-pixel text-[9px] text-[#18181b]">TOP ↑</span>
       </div>
 
       {/* Stack Container */}
-      <div className="custom-scrollbar flex min-h-[250px] max-h-[340px] flex-1 flex-col gap-2.5 overflow-y-auto p-4">
+      <div className="custom-scrollbar flex min-h-[250px] max-h-[340px] flex-1 flex-col gap-3 overflow-y-auto bg-[#f7efe0] p-4">
         {reversedFrames.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-slate-800 bg-slate-950/50 p-6 text-center">
-            <p className="font-mono text-xs font-medium text-slate-300">
-              Stack is empty (0 frames)
-            </p>
-            <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-500">
-              Run Insert, Search, or a Traversal to watch activation frames push onto the call
-              stack and pop as returns unwind.
+          <div className="flex flex-1 flex-col items-center justify-center border-[3px] border-dashed border-[#18181b] bg-[#fdf6e3] p-6 text-center">
+            <p className="font-pixel text-[10px] text-[#18181b]">STACK EMPTY (0 FRAMES)</p>
+            <p className="mt-2 max-w-xs text-base leading-snug text-[#18181b]/75">
+              Run Insert, Search, or a Traversal to watch activation frames push onto the stack and
+              pop as returns unwind.
             </p>
           </div>
         ) : (
@@ -87,6 +85,7 @@ export function CallStackPane({frames}: CallStackPaneProps) {
               const isTop = idx === 0;
               const meta = getStatusMeta(frame.status);
               const StatusIcon = meta.Icon;
+              const isWaiting = frame.status === 'WAITING';
 
               return (
                 <motion.div
@@ -96,21 +95,29 @@ export function CallStackPane({frames}: CallStackPaneProps) {
                   animate={{opacity: 1, y: 0, scale: 1}}
                   exit={{opacity: 0, y: -10, scale: 0.97}}
                   transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                  className={`rounded-lg border p-3 transition-colors ${meta.borderClass} ${meta.bgClass}`}
+                  className={`arcade-box p-3 ${meta.borderClass} ${meta.bgClass}`}
                 >
                   {/* Top Row: Frame Depth + Signature + Dual-Coded State Tag */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-[11px] font-semibold text-slate-500 tabular-nums">
+                      <span
+                        className={`font-pixel text-[9px] tabular-nums ${
+                          isWaiting ? 'text-[#fdf6e3]/75' : 'text-[#18181b]/75'
+                        }`}
+                      >
                         #{frame.depth + 1}
                       </span>
-                      <code className="truncate font-mono text-xs font-semibold text-slate-100">
+                      <code
+                        className={`truncate font-mono text-xs font-bold ${
+                          isWaiting ? 'text-[#fdf6e3]' : 'text-[#18181b]'
+                        }`}
+                      >
                         {frame.signature}
                       </code>
                     </div>
 
                     <span
-                      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide whitespace-nowrap shrink-0 ${meta.tagBg}`}
+                      className={`inline-flex items-center gap-1 border-2 px-1.5 py-0.5 font-pixel text-[8px] tracking-wide whitespace-nowrap shrink-0 ${meta.tagBg}`}
                     >
                       <StatusIcon className="h-3 w-3" aria-hidden="true" />
                       <span>{meta.label}</span>
@@ -118,30 +125,44 @@ export function CallStackPane({frames}: CallStackPaneProps) {
                   </div>
 
                   {/* Parameters & Locals Grid */}
-                  <div className="mt-2.5 grid grid-cols-1 gap-1.5 border-t border-slate-800/80 pt-2 text-[11px] sm:grid-cols-2">
+                  <div
+                    className={`mt-2.5 grid grid-cols-1 gap-1.5 border-t-2 pt-2 text-xs sm:grid-cols-2 ${
+                      isWaiting
+                        ? 'border-[#fdf6e3]/20 text-[#fdf6e3]'
+                        : 'border-[#18181b]/20 text-[#18181b]'
+                    }`}
+                  >
                     <div className="space-y-0.5">
-                      <span className="block text-[10px] font-medium text-slate-500">
-                        Parameters
+                      <span
+                        className={`block font-pixel text-[8px] ${
+                          isWaiting ? 'text-[#fdf6e3]/70' : 'text-[#18181b]/70'
+                        }`}
+                      >
+                        PARAMS
                       </span>
-                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-slate-300">
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono">
                         {frame.params.map((p) => (
                           <span key={p.name}>
-                            <span className="text-slate-500">{p.name}:</span>{' '}
-                            <span className="text-slate-200">{p.value}</span>
+                            <span className="opacity-70">{p.name}:</span>{' '}
+                            <span className="font-bold">{p.value}</span>
                           </span>
                         ))}
                       </div>
                     </div>
 
                     <div className="space-y-0.5">
-                      <span className="block text-[10px] font-medium text-slate-500">
-                        Local State
+                      <span
+                        className={`block font-pixel text-[8px] ${
+                          isWaiting ? 'text-[#fdf6e3]/70' : 'text-[#18181b]/70'
+                        }`}
+                      >
+                        LOCALS
                       </span>
-                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-slate-300">
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono">
                         {frame.locals.map((l) => (
                           <span key={l.name}>
-                            <span className="text-slate-500">{l.name}:</span>{' '}
-                            <span className={meta.textClass}>{l.value}</span>
+                            <span className="opacity-70">{l.name}:</span>{' '}
+                            <span className={`font-bold ${meta.textClass}`}>{l.value}</span>
                           </span>
                         ))}
                       </div>
@@ -150,15 +171,19 @@ export function CallStackPane({frames}: CallStackPaneProps) {
 
                   {/* Return Value Banner when Returning */}
                   {frame.returnValue !== undefined && (
-                    <div className="mt-2 flex items-center justify-between rounded bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-300">
-                      <span>Return value bubbling up</span>
-                      <span className="font-semibold">→ {frame.returnValue}</span>
+                    <div className="mt-2 flex items-center justify-between border-2 border-[#18181b] bg-[#fdf6e3] px-2.5 py-1 font-pixel text-[8px] text-[#18181b]">
+                      <span>RETURN</span>
+                      <span>→ {frame.returnValue}</span>
                     </div>
                   )}
 
                   {isTop && frames.length > 1 && frame.returnValue === undefined && (
-                    <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono text-slate-500">
-                      <span>Currently executing frame (Line {frame.activeLine})</span>
+                    <div
+                      className={`mt-1.5 flex items-center justify-between font-pixel text-[8px] ${
+                        isWaiting ? 'text-[#fdf6e3]/75' : 'text-[#18181b]/75'
+                      }`}
+                    >
+                      <span>ACTIVE FRAME · LINE {frame.activeLine}</span>
                     </div>
                   )}
                 </motion.div>

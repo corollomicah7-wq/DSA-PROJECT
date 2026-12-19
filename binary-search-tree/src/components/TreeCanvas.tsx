@@ -1,14 +1,20 @@
-import {ArrowDownLeft, ArrowDownRight, GitFork} from 'lucide-react';
-import {BSTNode, computeTreeLayout, countNodes, treeHeight} from '../lib/bst';
-import {TraceStep} from '../lib/recursionTrace';
+import { ArrowDownLeft, ArrowDownRight, GitFork } from 'lucide-react';
+import { BSTNode, computeTreeLayout, countNodes, treeHeight } from '../lib/bst';
+import { TraceStep } from '../lib/recursionTrace';
 
 interface TreeCanvasProps {
   tree: BSTNode | null;
   currentStep: TraceStep | null;
   onLoadSample: () => void;
+  speedMs?: number;
 }
 
-export function TreeCanvas({tree, currentStep, onLoadSample}: TreeCanvasProps) {
+export function TreeCanvas({
+  tree,
+  currentStep,
+  onLoadSample,
+  speedMs,
+}: TreeCanvasProps) {
   const displayTree = currentStep ? currentStep.treeSnapshot : tree;
   const nodeCount = countNodes(displayTree);
   const height = treeHeight(displayTree);
@@ -78,64 +84,71 @@ export function TreeCanvas({tree, currentStep, onLoadSample}: TreeCanvasProps) {
 
   const showEmptyPlaceholder = !displayTree && !nullProbe;
 
+  const traversalMeta =
+    currentStep?.operation === 'inorder'
+      ? { label: 'INORDER (LTR):', rule: 'Left · Root · Right' }
+      : currentStep?.operation === 'preorder'
+        ? { label: 'PREORDER (VLR):', rule: 'Root · Left · Right' }
+        : { label: 'POSTORDER (LRV):', rule: 'Left · Right · Root' };
+
   return (
     <section
       aria-label="Binary Search Tree canvas"
-      className="flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40 lg:min-h-[540px]"
+      className="arcade-box flex min-h-[420px] flex-1 flex-col overflow-hidden bg-[#fdf6e3] lg:min-h-[540px]"
     >
       {/* Canvas Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-900/80 px-4 py-2.5">
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <GitFork className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-          <span className="font-semibold text-slate-200">Tree Canvas</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-[#18181b] bg-[#f6c945] px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 font-pixel text-[10px] text-[#18181b]">
+          <GitFork className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>TREE MONITOR</span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">Nodes: {nodeCount}</span>
+          <span className="tabular-nums">NODES: {nodeCount}</span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">Height: {height}</span>
+          <span className="tabular-nums">HEIGHT: {height}</span>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-xs">
+        <div className="flex items-center gap-2 font-pixel text-[9px] text-[#18181b]">
           {currentStep?.comparisonText ? (
-            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 border-2 border-[#18181b] bg-[#fdf6e3] px-2 py-1">
               {activeEdge?.direction === 'left' && (
-                <ArrowDownLeft className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+                <ArrowDownLeft className="h-3.5 w-3.5 text-[#18181b]" aria-hidden="true" />
               )}
               {activeEdge?.direction === 'right' && (
-                <ArrowDownRight className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+                <ArrowDownRight className="h-3.5 w-3.5 text-[#18181b]" aria-hidden="true" />
               )}
               <span>{currentStep.comparisonText}</span>
             </span>
           ) : (
-            <span className="text-slate-500">
-              {displayTree ? 'Ready for next operation' : 'root = null'}
+            <span className="border-2 border-[#18181b] bg-[#fdf6e3]/80 px-2 py-1">
+              {displayTree ? 'READY' : 'ROOT = NULL'}
             </span>
           )}
         </div>
       </div>
 
-      {/* Interactive SVG Stage */}
-      <figure className="tree-grid-bg relative flex flex-1 flex-col items-center justify-center overflow-hidden p-4">
+      {/* Interactive CRT SVG Stage */}
+      <figure className="arcade-crt relative m-3 flex flex-1 flex-col items-center justify-center overflow-hidden p-4">
         {showEmptyPlaceholder ? (
           <div className="flex max-w-md flex-col items-center text-center">
             <div
               aria-hidden="true"
-              className="mb-4 flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-slate-700 bg-slate-900/70 font-mono text-xs font-medium text-slate-500"
+              className="mb-4 flex h-16 w-16 items-center justify-center border-[3px] border-dashed border-[#f6c945] bg-[#101d15] font-pixel text-[10px] text-[#f6c945]"
             >
-              null
+              NULL
             </div>
-            <p className="text-sm font-medium text-slate-200">
-              Tree is empty. Enter a number to insert the root node.
+            <p className="font-pixel text-[11px] leading-relaxed text-[#fdf6e3]">
+              TREE IS EMPTY. INSERT A ROOT VALUE.
             </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-              Type an integer in the input bar above and press Enter to trigger your first
-              recursive <code className="text-emerald-400">insert(null, val)</code> call.
+            <p className="mt-2 text-lg leading-snug text-[#d8e8dc]">
+              Type an integer above and press Enter to start{' '}
+              <code className="text-[#5ca45b]">insert(null, val)</code>.
             </p>
             <button
               type="button"
               onClick={onLoadSample}
-              className="mt-4 text-xs font-medium text-slate-400 underline decoration-slate-700 underline-offset-4 transition-colors hover:text-emerald-400 hover:decoration-emerald-500/60"
+              className="arcade-btn mt-4 bg-[#f6c945] px-4 py-2 text-[10px] text-[#18181b] hover:brightness-105"
             >
-              Or load a 7-node sample tree
+              LOAD 7-NODE SAMPLE
             </button>
           </div>
         ) : (
@@ -145,13 +158,6 @@ export function TreeCanvas({tree, currentStep, onLoadSample}: TreeCanvasProps) {
             role="img"
             aria-label={`Binary search tree with ${nodeCount} nodes`}
           >
-            <defs>
-              <filter id="emerald-glow" x="-35%" y="-35%" width="170%" height="170%">
-                <feGaussianBlur stdDeviation="4" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
-
             {/* Existing Edges */}
             <g aria-label="Tree branches">
               {layout.edges.map((edge) => {
@@ -173,31 +179,29 @@ export function TreeCanvas({tree, currentStep, onLoadSample}: TreeCanvasProps) {
                       y2={edge.y2}
                       stroke={
                         isPendingLink
-                          ? '#10b981'
+                          ? '#5ca45b'
                           : isEdgeActive
-                            ? '#38bdf8'
-                            : '#334155'
+                            ? '#f6c945'
+                            : '#4c6b58'
                       }
-                      strokeWidth={isEdgeActive || isPendingLink ? 2.8 : 2}
-                      strokeDasharray={isPendingLink ? '6 4' : undefined}
-                      className="transition-all duration-200"
+                      strokeWidth={isEdgeActive || isPendingLink ? 3.5 : 2.5}
+                      strokeDasharray={isPendingLink ? '6 4' : '5 4'}
                     />
                     {isEdgeActive && (
                       <g transform={`translate(${midX}, ${midY})`}>
                         <rect
-                          x={-11}
-                          y={-9}
-                          width={22}
-                          height={18}
-                          rx={4}
-                          fill="#0f172a"
-                          stroke="#38bdf8"
-                          strokeWidth={1}
+                          x={-13}
+                          y={-11}
+                          width={26}
+                          height={22}
+                          fill="#f6c945"
+                          stroke="#18181b"
+                          strokeWidth={2}
                         />
                         <text
                           textAnchor="middle"
                           dominantBaseline="central"
-                          className="fill-sky-300 font-mono text-[10px] font-semibold"
+                          className="fill-[#18181b] font-mono text-[11px] font-bold"
                         >
                           {edge.direction === 'left' ? 'L' : 'R'}
                         </text>
@@ -217,33 +221,36 @@ export function TreeCanvas({tree, currentStep, onLoadSample}: TreeCanvasProps) {
                     y1={nullProbe.fromY}
                     x2={nullProbe.x}
                     y2={nullProbe.y}
-                    stroke={nullProbe.isBaseCase ? '#10b981' : '#38bdf8'}
-                    strokeWidth={2.2}
+                    stroke={nullProbe.isBaseCase ? '#5ca45b' : '#f6c945'}
+                    strokeWidth={2.5}
                     strokeDasharray="5 4"
                   />
                 )}
                 <g transform={`translate(${nullProbe.x}, ${nullProbe.y})`}>
-                  <circle
-                    r={22}
-                    fill="#020617"
-                    stroke={nullProbe.isBaseCase ? '#10b981' : '#38bdf8'}
-                    strokeWidth={2}
+                  <rect
+                    x={-28}
+                    y={-18}
+                    width={56}
+                    height={36}
+                    fill="#101d15"
+                    stroke={nullProbe.isBaseCase ? '#5ca45b' : '#f6c945'}
+                    strokeWidth={2.5}
                     strokeDasharray="4 3"
                   />
                   <text
                     textAnchor="middle"
                     dominantBaseline="central"
-                    className={`font-mono text-[11px] font-semibold ${
-                      nullProbe.isBaseCase ? 'fill-emerald-400' : 'fill-sky-300'
+                    className={`font-mono text-[12px] font-bold ${
+                      nullProbe.isBaseCase ? 'fill-[#5ca45b]' : 'fill-[#f6c945]'
                     }`}
                   >
                     null
                   </text>
                   <text
-                    y={36}
+                    y={32}
                     textAnchor="middle"
-                    className={`font-mono text-[10px] font-semibold tracking-wider ${
-                      nullProbe.isBaseCase ? 'fill-emerald-400' : 'fill-sky-400'
+                    className={`font-mono text-[10px] font-bold tracking-wider ${
+                      nullProbe.isBaseCase ? 'fill-[#5ca45b]' : 'fill-[#f6c945]'
                     }`}
                   >
                     {nullProbe.isBaseCase ? 'BASE CASE' : 'PROBING'}
@@ -262,81 +269,81 @@ export function TreeCanvas({tree, currentStep, onLoadSample}: TreeCanvasProps) {
                 const visitIndex = visitedList.indexOf(node.id);
                 const isVisited = visitedSet.has(node.id);
 
-                let fill = '#0f172a';
-                let stroke = '#475569';
-                let strokeWidth = 2;
+                let fill = '#f6c945';
+                let stroke = '#18181b';
+                let strokeWidth = 3;
                 let strokeDasharray: string | undefined;
-                let textFill = 'fill-slate-100';
+                let textFill = 'fill-[#18181b]';
                 let stateTag: string | null = null;
-                let stateTagColor = 'fill-slate-400';
+                let stateTagColor = 'fill-[#fdf6e3]';
 
                 if (isVisited && !isActive && !isFound) {
-                  fill = '#064e3b';
-                  stroke = '#059669';
-                  textFill = 'fill-emerald-100';
+                  fill = '#5ca45b';
+                  stroke = '#18181b';
+                  textFill = 'fill-[#18181b]';
                   if (isTraversal && visitIndex >= 0) {
                     stateTag = `#${visitIndex + 1}`;
-                    stateTagColor = 'fill-emerald-400';
+                    stateTagColor = 'fill-[#5ca45b]';
                   }
                 }
 
                 if (isWaiting) {
-                  fill = '#0f172a';
-                  stroke = '#f59e0b';
-                  strokeWidth = 2.2;
+                  fill = '#18181b';
+                  stroke = '#f6c945';
+                  strokeWidth = 3;
                   strokeDasharray = '5 3';
+                  textFill = 'fill-[#f6c945]';
                   stateTag = 'WAIT';
-                  stateTagColor = 'fill-amber-400';
+                  stateTagColor = 'fill-[#f6c945]';
                 }
 
                 if (isNew) {
-                  fill = '#065f46';
-                  stroke = '#10b981';
-                  strokeWidth = 3;
-                  strokeDasharray = undefined;
-                  textFill = 'fill-white';
+                  fill = '#5ca45b';
+                  stroke = '#fdf6e3';
+                  strokeWidth = 3.5;
+                  textFill = 'fill-[#18181b]';
                   stateTag = 'NEW';
-                  stateTagColor = 'fill-emerald-300';
+                  stateTagColor = 'fill-[#5ca45b]';
                 }
 
                 if (isFound) {
-                  fill = '#065f46';
-                  stroke = '#34d399';
-                  strokeWidth = 3;
-                  strokeDasharray = undefined;
-                  textFill = 'fill-white';
+                  fill = '#f4a7b9';
+                  stroke = '#18181b';
+                  strokeWidth = 3.5;
+                  textFill = 'fill-[#18181b]';
                   stateTag = 'FOUND';
-                  stateTagColor = 'fill-emerald-300';
+                  stateTagColor = 'fill-[#f4a7b9]';
                 }
 
                 if (isActive && !isNew && !isFound) {
-                  fill = '#0f172a';
-                  stroke = '#10b981';
-                  strokeWidth = 3;
-                  strokeDasharray = undefined;
-                  textFill = 'fill-emerald-200';
+                  fill = '#fdf6e3';
+                  stroke = '#f6c945';
+                  strokeWidth = 3.5;
+                  textFill = 'fill-[#18181b]';
                   stateTag = 'ACTIVE';
-                  stateTagColor = 'fill-emerald-400';
+                  stateTagColor = 'fill-[#f6c945]';
                 }
 
                 return (
-                  <g
-                    key={node.id}
-                    transform={`translate(${node.x}, ${node.y})`}
-                    className="transition-transform duration-200"
-                  >
+                  <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
                     {(isActive || isNew || isFound) && (
-                      <circle
-                        r={30}
+                      <rect
+                        x={-30}
+                        y={-30}
+                        width={60}
+                        height={60}
                         fill="none"
-                        stroke="#10b981"
-                        strokeOpacity={0.28}
-                        strokeWidth={4}
+                        stroke={fill}
+                        strokeOpacity={0.45}
+                        strokeWidth={3}
                       />
                     )}
 
-                    <circle
-                      r={24}
+                    <rect
+                      x={-24}
+                      y={-24}
+                      width={48}
+                      height={48}
                       fill={fill}
                       stroke={stroke}
                       strokeWidth={strokeWidth}
@@ -346,18 +353,18 @@ export function TreeCanvas({tree, currentStep, onLoadSample}: TreeCanvasProps) {
                     <text
                       textAnchor="middle"
                       dominantBaseline="central"
-                      className={`font-mono text-[14px] font-bold ${textFill}`}
+                      className={`font-mono text-[15px] font-bold ${textFill}`}
                     >
                       {node.val}
                     </text>
 
                     {node.depth === 0 && !stateTag && (
                       <text
-                        y={-32}
+                        y={-34}
                         textAnchor="middle"
-                        className="font-mono text-[10px] font-medium fill-slate-500"
+                        className="font-mono text-[10px] font-bold fill-[#f6c945]"
                       >
-                        root
+                        ROOT
                       </text>
                     )}
 
@@ -365,7 +372,7 @@ export function TreeCanvas({tree, currentStep, onLoadSample}: TreeCanvasProps) {
                       <text
                         y={38}
                         textAnchor="middle"
-                        className={`font-mono text-[10px] font-semibold tracking-wider ${stateTagColor}`}
+                        className={`font-mono text-[10px] font-bold tracking-wider ${stateTagColor}`}
                       >
                         {stateTag}
                       </text>
@@ -376,54 +383,74 @@ export function TreeCanvas({tree, currentStep, onLoadSample}: TreeCanvasProps) {
             </g>
           </svg>
         )}
-
-        {/* Traversal Live Sequence Output Bar */}
-        {isTraversal && currentStep && (
-          <div className="mt-2 flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/90 px-3.5 py-2">
-            <span className="text-xs font-medium text-slate-400">
-              {currentStep.operation === 'inorder'
-                ? 'In-order Output (Left · Visit · Right)'
-                : currentStep.operation === 'preorder'
-                  ? 'Pre-order Output (Visit · Left · Right)'
-                  : 'Post-order Output (Left · Right · Visit)'}
-            </span>
-            <div className="font-mono text-xs font-semibold text-emerald-300 tabular-nums">
-              [{currentStep.traversalOutput.join(', ')}]
-            </div>
-          </div>
-        )}
       </figure>
 
-      {/* Canvas Footer Legend (Dual-coded symbols + text, zero pills) */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-slate-800/90 bg-slate-900/70 px-4 py-2 text-[11px] text-slate-400">
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-full border-2 border-emerald-400 bg-slate-950"
-          />
-          <span>Active Frame Node</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-full border-2 border-dashed border-amber-400 bg-slate-950"
-          />
-          <span>Waiting on Stack</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-full border border-emerald-400 bg-emerald-800"
-          />
-          <span>Base Case / Found</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-full border border-dashed border-sky-400 bg-slate-950"
-          />
-          <span>Null Child Pointer</span>
-        </span>
+      {/* Bottom Traversal Sequence Chip Strip */}
+      {isTraversal && currentStep && (
+        <div className="mx-3 mb-3 flex flex-wrap items-center justify-between gap-2 border-t-[3px] border-[#18181b] pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-pixel text-[9px] text-[#18181b]">
+              {traversalMeta.label}
+            </span>
+            {currentStep.traversalOutput.length === 0 ? (
+              <span className="border-2 border-[#18181b] bg-[#f7efe0] px-2.5 py-1 font-mono text-xs font-bold text-[#18181b]/60">
+                empty
+              </span>
+            ) : (
+              currentStep.traversalOutput.map((val, idx) => (
+                <span
+                  key={`${val}-${idx}`}
+                  className="arcade-box bg-[#f6c945] px-2.5 py-1 font-mono text-xs font-bold text-[#18181b] tabular-nums"
+                >
+                  {val}
+                </span>
+              ))
+            )}
+          </div>
+          <span className="font-mono text-xs font-bold text-[#18181b]/80">
+            {traversalMeta.rule}
+          </span>
+        </div>
+      )}
+
+      {/* Canvas Footer Legend + Speed Readout */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t-[3px] border-[#18181b] bg-[#f7efe0] px-4 py-2 font-pixel text-[9px] text-[#18181b]">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="inline-block h-3 w-3 border-2 border-[#18181b] bg-[#f6c945]"
+            />
+            <span>NODE</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="inline-block h-3 w-3 border-2 border-[#18181b] bg-[#5ca45b]"
+            />
+            <span>VISITED</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="inline-block h-3 w-3 border-2 border-[#18181b] bg-[#f4a7b9]"
+            />
+            <span>FOUND</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="inline-block h-3 w-3 border-2 border-[#18181b] bg-[#d95d47]"
+            />
+            <span>DELETE/MISS</span>
+          </span>
+        </div>
+
+        {typeof speedMs === 'number' && (
+          <span className="tabular-nums text-[#18181b]/85">
+            SPEED: {speedMs}ms
+          </span>
+        )}
       </div>
     </section>
   );

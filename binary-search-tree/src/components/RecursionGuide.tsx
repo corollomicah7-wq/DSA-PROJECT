@@ -2,106 +2,132 @@ export function RecursionGuide() {
   return (
     <section
       aria-label="Recursion and BST educational reference"
-      className="mx-auto max-w-[1440px] border-t border-slate-800/80 px-4 py-12 sm:px-6"
+      className="mx-auto max-w-[1440px] border-t-[3px] border-[#18181b] px-4 py-10 sm:px-6"
     >
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Stack Frames Anatomy */}
-        <article id="stack-guide" className="scroll-mt-20 space-y-3">
-          <h2 className="text-base font-semibold tracking-tight text-slate-100">
-            01. How Stack Frames Expand and Contract
-          </h2>
-          <p className="text-sm leading-relaxed text-slate-400">
-            Every recursive function call allocates a new{' '}
-            <strong className="font-medium text-slate-200">activation frame</strong> on
-            the call stack holding its own <code className="text-emerald-400">node</code>{' '}
-            parameter and local comparison state. While waiting for a child call to
-            finish, the parent frame stays paused in memory in a{' '}
-            <code className="text-amber-300">WAITING</code> state.
-          </p>
-          <p className="text-sm leading-relaxed text-slate-400">
-            Once execution hits a <code className="text-sky-300">BASE CASE</code> (such as{' '}
-            <code className="text-slate-200">node === null</code> or a matching key), the
-            frame returns its result and pops off the top of the stack—resuming each
-            waiting parent frame one by one until the stack is empty.
-          </p>
+        <article
+          id="stack-guide"
+          className="arcade-box scroll-mt-24 overflow-hidden bg-[#fdf6e3]"
+        >
+          <div className="border-b-[3px] border-[#18181b] bg-[#f4a7b9] px-4 py-2.5">
+            <h2 className="font-pixel text-[10px] leading-relaxed text-[#18181b]">
+              01. STACK FRAMES
+            </h2>
+          </div>
+          <div className="space-y-3 p-4 text-base leading-snug text-[#18181b]">
+            <p>
+              Every recursive call pushes a new{' '}
+              <strong className="font-bold">activation frame</strong> holding its{' '}
+              <code className="border border-[#18181b] bg-[#f7efe0] px-1 font-mono text-xs font-bold">
+                node
+              </code>{' '}
+              parameter and comparison state. While waiting on a child call, the parent
+              frame stays paused in{' '}
+              <code className="border border-[#18181b] bg-[#18181b] px-1.5 py-0.5 font-mono text-xs font-bold text-[#f6c945]">
+                WAITING
+              </code>
+              .
+            </p>
+            <p>
+              Hitting a{' '}
+              <code className="border border-[#18181b] bg-[#f4a7b9] px-1.5 py-0.5 font-mono text-xs font-bold">
+                BASE CASE
+              </code>{' '}
+              (like <code className="font-mono font-bold">node === null</code>) pops the
+              frame and unwinds returns back up the stack until empty.
+            </p>
+          </div>
         </article>
 
         {/* Traversals Comparison */}
-        <article id="traversals-guide" className="scroll-mt-20 space-y-3">
-          <h2 className="text-base font-semibold tracking-tight text-slate-100">
-            02. Recursive Tree Traversals
-          </h2>
-          <dl className="space-y-2.5 text-sm">
-            <div className="border-b border-slate-800/70 pb-2">
-              <dt className="font-mono text-xs font-semibold text-emerald-400">
-                In-order (Left → Visit → Right)
+        <article
+          id="traversals-guide"
+          className="arcade-box scroll-mt-24 overflow-hidden bg-[#fdf6e3]"
+        >
+          <div className="border-b-[3px] border-[#18181b] bg-[#f6c945] px-4 py-2.5">
+            <h2 className="font-pixel text-[10px] leading-relaxed text-[#18181b]">
+              02. TRAVERSALS
+            </h2>
+          </div>
+          <dl className="space-y-3 p-4 text-base text-[#18181b]">
+            <div className="border-b-2 border-[#18181b]/20 pb-2.5">
+              <dt className="font-pixel text-[9px] text-[#18181b]">
+                IN-ORDER (L → V → R)
               </dt>
-              <dd className="mt-0.5 text-xs leading-relaxed text-slate-400">
-                Explores the entire left subtree before visiting the node, producing keys
-                in ascending sorted order on any valid BST.
+              <dd className="mt-1 leading-snug text-[#18181b]/85">
+                Visits the left subtree, then the node, then the right subtree—yielding
+                sorted keys on a valid BST.
               </dd>
             </div>
-            <div className="border-b border-slate-800/70 pb-2">
-              <dt className="font-mono text-xs font-semibold text-emerald-400">
-                Pre-order (Visit → Left → Right)
+            <div className="border-b-2 border-[#18181b]/20 pb-2.5">
+              <dt className="font-pixel text-[9px] text-[#18181b]">
+                PRE-ORDER (V → L → R)
               </dt>
-              <dd className="mt-0.5 text-xs leading-relaxed text-slate-400">
-                Visits each node as soon as its frame is pushed, useful for cloning or
-                serializing tree structure from root downward.
+              <dd className="mt-1 leading-snug text-[#18181b]/85">
+                Processes each frame as it pushes, ideal for cloning or serializing a tree
+                top-down.
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-xs font-semibold text-emerald-400">
-                Post-order (Left → Right → Visit)
+              <dt className="font-pixel text-[9px] text-[#18181b]">
+                POST-ORDER (L → R → V)
               </dt>
-              <dd className="mt-0.5 text-xs leading-relaxed text-slate-400">
-                Defers visiting a node until both left and right subtrees have popped,
-                ideal for bottom-up height calculation or deletion.
+              <dd className="mt-1 leading-snug text-[#18181b]/85">
+                Waits for both subtrees to pop before visiting, great for height
+                calculations or deletion.
               </dd>
             </div>
           </dl>
         </article>
 
         {/* Keyboard Shortcuts */}
-        <article id="shortcuts-guide" className="scroll-mt-20 space-y-3">
-          <h2 className="text-base font-semibold tracking-tight text-slate-100">
-            03. Keyboard Controls
-          </h2>
-          <p className="text-sm leading-relaxed text-slate-400">
-            Step backward and forward through recursive call frames directly from your
-            keyboard while inspecting variables and pointer updates.
-          </p>
-          <ul className="space-y-2 text-xs text-slate-300">
-            <li className="flex items-center justify-between border-b border-slate-800/70 pb-1.5">
-              <span>Insert typed value</span>
-              <kbd className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200">
-                Enter
-              </kbd>
-            </li>
-            <li className="flex items-center justify-between border-b border-slate-800/70 pb-1.5">
-              <span>Play / Pause recursion playback</span>
-              <kbd className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200">
-                Space
-              </kbd>
-            </li>
-            <li className="flex items-center justify-between border-b border-slate-800/70 pb-1.5">
-              <span>Step backward / forward</span>
-              <span className="flex items-center gap-1">
-                <kbd className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200">
-                  ←
+        <article
+          id="shortcuts-guide"
+          className="arcade-box scroll-mt-24 overflow-hidden bg-[#fdf6e3]"
+        >
+          <div className="border-b-[3px] border-[#18181b] bg-[#5ca45b] px-4 py-2.5">
+            <h2 className="font-pixel text-[10px] leading-relaxed text-[#18181b]">
+              03. KEYBOARD CONTROLS
+            </h2>
+          </div>
+          <div className="space-y-3 p-4 text-base text-[#18181b]">
+            <p className="leading-snug text-[#18181b]/85">
+              Step through call frames directly with arcade-style shortcuts while watching
+              variables update.
+            </p>
+            <ul className="space-y-2.5 text-sm">
+              <li className="flex items-center justify-between border-b-2 border-[#18181b]/15 pb-2">
+                <span>Insert typed value</span>
+                <kbd className="arcade-btn bg-[#f6c945] px-2 py-1 text-[8px] text-[#18181b]">
+                  ENTER
                 </kbd>
-                <kbd className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200">
-                  →
+              </li>
+              <li className="flex items-center justify-between border-b-2 border-[#18181b]/15 pb-2">
+                <span>Play / Pause playback</span>
+                <kbd className="arcade-btn bg-[#f6c945] px-2 py-1 text-[8px] text-[#18181b]">
+                  SPACE
                 </kbd>
-              </span>
-            </li>
-            <li className="flex items-center justify-between">
-              <span>Focus number input</span>
-              <kbd className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200">
-                /
-              </kbd>
-            </li>
-          </ul>
+              </li>
+              <li className="flex items-center justify-between border-b-2 border-[#18181b]/15 pb-2">
+                <span>Step prev / next</span>
+                <span className="flex items-center gap-1.5">
+                  <kbd className="arcade-btn bg-[#fdf6e3] px-2 py-1 text-[8px] text-[#18181b]">
+                    ←
+                  </kbd>
+                  <kbd className="arcade-btn bg-[#fdf6e3] px-2 py-1 text-[8px] text-[#18181b]">
+                    →
+                  </kbd>
+                </span>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>Focus number input</span>
+                <kbd className="arcade-btn bg-[#f4a7b9] px-2 py-1 text-[8px] text-[#18181b]">
+                  /
+                </kbd>
+              </li>
+            </ul>
+          </div>
         </article>
       </div>
     </section>

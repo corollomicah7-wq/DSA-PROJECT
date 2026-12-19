@@ -34,48 +34,48 @@ export function CodeTracePane({
   return (
     <section
       aria-label="Recursive code highlighter and execution log"
-      className="flex flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40"
+      className="arcade-box flex flex-col overflow-hidden bg-[#fdf6e3]"
     >
       {/* Header with Segmented Switch */}
-      <div className="flex items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-900/80 px-4 py-2">
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <Code2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-          <span className="font-semibold text-slate-200">Execution Trace</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-[#18181b] bg-[#f6c945] px-4 py-2.5">
+        <div className="flex items-center gap-2 font-pixel text-[9px] text-[#18181b]">
+          <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>TRACE</span>
           <span aria-hidden="true">·</span>
-          <code className="font-mono text-slate-300">{opTitle}</code>
+          <code className="font-mono text-xs font-bold">{opTitle}</code>
         </div>
 
-        <div className="flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950 p-0.5">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setTab('code')}
-            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`arcade-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[8px] whitespace-nowrap shrink-0 ${
               tab === 'code'
-                ? 'bg-slate-800 text-emerald-300'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#f4a7b9] text-[#18181b]'
+                : 'bg-[#fdf6e3] text-[#18181b] hover:bg-[#5ca45b]'
             }`}
           >
             <Code2 className="h-3 w-3" aria-hidden="true" />
-            <span>Code</span>
+            <span>CODE</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('log')}
-            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`arcade-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[8px] whitespace-nowrap shrink-0 ${
               tab === 'log'
-                ? 'bg-slate-800 text-emerald-300'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#f4a7b9] text-[#18181b]'
+                : 'bg-[#fdf6e3] text-[#18181b] hover:bg-[#5ca45b]'
             }`}
           >
             <ListOrdered className="h-3 w-3" aria-hidden="true" />
-            <span>Step Log ({steps.length})</span>
+            <span>LOG ({steps.length})</span>
           </button>
         </div>
       </div>
 
       {/* Live Step Narrative */}
-      <div className="border-b border-slate-800/70 bg-slate-950/60 px-4 py-2.5">
-        <p className="text-xs leading-relaxed text-slate-200">
+      <div className="border-b-[3px] border-[#18181b] bg-[#f7efe0] px-4 py-2.5">
+        <p className="text-base leading-snug text-[#18181b]">
           {currentStep
             ? currentStep.explanation
             : 'Insert a number or run a tree operation to follow line-by-line recursive execution.'}
@@ -84,7 +84,7 @@ export function CodeTracePane({
 
       {/* Tab Content */}
       {tab === 'code' ? (
-        <div className="custom-scrollbar overflow-x-auto bg-slate-950/80 py-2 font-mono text-xs leading-6">
+        <div className="arcade-crt custom-scrollbar m-3 overflow-x-auto py-2 font-mono text-xs leading-6">
           <pre className="m-0">
             <code>
               {codeLines.map((line, i) => {
@@ -93,15 +93,15 @@ export function CodeTracePane({
                 return (
                   <div
                     key={lineNum}
-                    className={`flex items-center px-4 transition-colors ${
+                    className={`flex items-center px-3 ${
                       isActive
-                        ? 'bg-emerald-500/15 text-emerald-200'
-                        : 'text-slate-400'
+                        ? 'bg-[#f6c945] font-bold text-[#18181b]'
+                        : 'text-[#d8e8dc]'
                     }`}
                   >
                     <span
                       className={`mr-4 inline-block w-4 select-none text-right tabular-nums ${
-                        isActive ? 'font-bold text-emerald-400' : 'text-slate-600'
+                        isActive ? 'text-[#18181b]' : 'text-[#5ca45b]'
                       }`}
                     >
                       {lineNum}
@@ -110,7 +110,7 @@ export function CodeTracePane({
                     {isActive && (
                       <span
                         aria-label="Currently executing line"
-                        className="ml-3 text-[10px] font-semibold text-emerald-400"
+                        className="ml-3 border border-[#18181b] bg-[#f4a7b9] px-1.5 py-0.5 font-pixel text-[8px] text-[#18181b]"
                       >
                         ◀ EXEC
                       </span>
@@ -122,13 +122,13 @@ export function CodeTracePane({
           </pre>
         </div>
       ) : (
-        <div className="custom-scrollbar max-h-[260px] overflow-y-auto bg-slate-950/80 p-2">
+        <div className="arcade-crt custom-scrollbar m-3 max-h-[260px] overflow-y-auto p-2.5">
           {steps.length === 0 ? (
-            <p className="p-4 text-center text-xs text-slate-500">
-              No steps recorded yet.
+            <p className="p-4 text-center font-pixel text-[9px] text-[#d8e8dc]">
+              NO STEPS RECORDED YET.
             </p>
           ) : (
-            <ol className="space-y-1">
+            <ol className="space-y-1.5">
               {steps.map((s) => {
                 const isCurrent = s.stepIndex === currentStepIndex;
                 return (
@@ -136,20 +136,20 @@ export function CodeTracePane({
                     <button
                       type="button"
                       onClick={() => onSelectStep(s.stepIndex)}
-                      className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-1.5 text-left font-mono text-[11px] transition-colors ${
+                      className={`flex w-full items-center justify-between gap-2 border-2 px-3 py-1.5 text-left font-mono text-xs ${
                         isCurrent
-                          ? 'bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-500/35'
-                          : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                          ? 'border-[#18181b] bg-[#f6c945] font-bold text-[#18181b]'
+                          : 'border-[#2f4b3b] bg-[#101d15] text-[#d8e8dc] hover:border-[#f4a7b9] hover:text-[#fdf6e3]'
                       }`}
                     >
                       <span className="truncate">
-                        <span className="mr-2 text-slate-600 tabular-nums">
+                        <span className="mr-2 tabular-nums opacity-75">
                           {String(s.stepIndex + 1).padStart(2, '0')}.
                         </span>
                         {s.logSummary}
                       </span>
-                      <span className="shrink-0 text-[10px] text-slate-500 tabular-nums">
-                        depth {s.stackFrames.length}
+                      <span className="shrink-0 font-pixel text-[8px] tabular-nums opacity-80">
+                        D{s.stackFrames.length}
                       </span>
                     </button>
                   </li>
