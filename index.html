@@ -3,21 +3,168 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DSA Project</title>
+  <title>DSA Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
-    a { display: block; padding: 14px 16px; margin: 10px 0; border: 2px solid #222; border-radius: 8px; text-decoration: none; color: #222; font-weight: 600; }
-    a:hover { background: #222; color: #fff; }
+    :root {
+      --ink: #1b1030;
+      --panel: #2a1a4a;
+      --text: #fff4d6;
+      --muted: #c9b8e8;
+      --yellow: #ffd23f;
+      --magenta: #ff3d8b;
+      --cyan: #3de0d0;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 16px; }
+    body {
+      margin: 0;
+      background: var(--ink);
+      background-image:
+        linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text);
+      font-family: "VT323", "Courier New", monospace;
+      font-size: 22px;
+      line-height: 1.3;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 48px 20px 40px; }
+
+    header { text-align: center; padding: 24px 0 48px; }
+    h1 {
+      margin: 0 0 24px;
+      font-family: "Press Start 2P", "Courier New", monospace;
+      font-weight: 400;
+      font-size: clamp(30px, 8vw, 68px);
+      line-height: 1.15;
+      color: var(--yellow);
+      text-shadow: 4px 4px 0 var(--magenta), 8px 8px 0 #7a1e4f;
+    }
+    .lead { margin: 0 auto; max-width: 34ch; font-size: 26px; color: var(--muted); }
+    .cursor {
+      display: inline-block; width: 12px; height: 22px;
+      margin-left: 8px; background: var(--cyan); vertical-align: -3px;
+      animation: blink 1s steps(1) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    h2 {
+      margin: 0 0 28px;
+      font-family: "Press Start 2P", "Courier New", monospace;
+      font-weight: 400; font-size: 16px; line-height: 1.5;
+      color: var(--cyan);
+    }
+
+    .games { display: grid; gap: 32px; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); padding: 0 6px; }
+    .game {
+      --edge: var(--muted);
+      display: flex; flex-direction: column; gap: 12px;
+      padding: 20px;
+      background: var(--panel);
+      color: inherit; text-decoration: none;
+      box-shadow:
+        0 -4px 0 0 var(--edge), 0 4px 0 0 var(--edge),
+        -4px 0 0 0 var(--edge), 4px 0 0 0 var(--edge),
+        8px 8px 0 0 rgba(0,0,0,.45);
+    }
+    .game:hover, .game:focus-visible { --edge: var(--yellow); outline: none; }
+    .game:focus-visible { box-shadow:
+        0 -4px 0 0 var(--yellow), 0 4px 0 0 var(--yellow),
+        -4px 0 0 0 var(--yellow), 4px 0 0 0 var(--yellow),
+        0 0 0 8px var(--cyan); }
+    .icon { width: 56px; height: 56px; color: var(--yellow); shape-rendering: crispEdges; }
+    .game:nth-child(even) .icon { color: var(--magenta); }
+    .game:nth-child(3n) .icon { color: var(--cyan); }
+    .name {
+      margin: 0;
+      font-family: "Press Start 2P", "Courier New", monospace;
+      font-weight: 400; font-size: 14px; line-height: 1.5;
+    }
+    .tag { color: var(--cyan); }
+    .desc { margin: 0; color: var(--muted); flex: 1; }
+    .play {
+      align-self: flex-start;
+      padding: 10px 14px;
+      font-family: "Press Start 2P", "Courier New", monospace; font-size: 11px;
+      background: var(--yellow); color: var(--ink);
+    }
+    .game:hover .play, .game:focus-visible .play { background: var(--magenta); color: var(--text); }
+
+    footer { margin-top: 64px; text-align: center; color: var(--muted); font-size: 20px; }
+
+    @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
   </style>
 </head>
 <body>
-  <h1>DSA Project</h1>
+  <div class="wrap">
+    <header>
+      <h1>DSA<br>ARCADE</h1>
+      <p class="lead">Five data structure games. Pick one and play.<span class="cursor" aria-hidden="true"></span></p>
+    </header>
 
-  <a href="/lifo-parking-garage/frontend/">LIFO Parking Garage (Stack)</a>
-  <a href="/fifo-parking-garage/">FIFO Parking Garage (Queue)</a>
-  <a href="/tower-of-hanoi/">Tower of Hanoi</a>
+    <main>
+      <h2>Choose a game</h2>
+      <div class="games">
 
-  <a href="/bst-build/">Binary Search Tree</a>
-<a href="/bt-build/">Binary Tree</a>
+        <a class="game" href="/lifo-parking-garage/frontend/">
+          <svg class="icon" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
+            <rect x="0" y="0" width="8" height="2"/><rect x="0" y="3" width="8" height="2"/><rect x="0" y="6" width="8" height="2"/>
+          </svg>
+          <h3 class="name">LIFO Parking Garage</h3>
+          <p class="desc"><span class="tag">Stack.</span> Park up to 10 cars. The last car in is the first car out.</p>
+          <span class="play">Play</span>
+        </a>
+
+        <a class="game" href="/fifo-parking-garage/">
+          <svg class="icon" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
+            <rect x="0" y="3" width="2" height="2"/><rect x="3" y="3" width="2" height="2"/><rect x="6" y="3" width="2" height="2"/>
+          </svg>
+          <h3 class="name">FIFO Parking Garage</h3>
+          <p class="desc"><span class="tag">Queue.</span> Cars leave in the order they arrived. First in, first out.</p>
+          <span class="play">Play</span>
+        </a>
+
+        <a class="game" href="/tower-of-hanoi/">
+          <svg class="icon" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true">
+            <rect x="1" y="1" width="1" height="8"/><rect x="4" y="1" width="1" height="8"/><rect x="7" y="1" width="1" height="8"/>
+            <rect x="0" y="7" width="3" height="1"/><rect x="0.5" y="5.5" width="2" height="1"/>
+          </svg>
+          <h3 class="name">Tower of Hanoi</h3>
+          <p class="desc"><span class="tag">Recursion.</span> Move every disc to the last peg without placing a big disc on a small one.</p>
+          <span class="play">Play</span>
+        </a>
+
+        <a class="game" href="/bt-build/">
+          <svg class="icon" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
+            <rect x="3" y="0" width="2" height="2"/><rect x="2" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/>
+            <rect x="0" y="3" width="2" height="2"/><rect x="6" y="3" width="2" height="2"/>
+          </svg>
+          <h3 class="name">Binary Tree</h3>
+          <p class="desc"><span class="tag">Tree.</span> Build a tree and walk through its nodes in different orders.</p>
+          <span class="play">Play</span>
+        </a>
+
+        <a class="game" href="/bst-build/">
+          <svg class="icon" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
+            <rect x="4" y="0" width="2" height="2"/><rect x="3" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/>
+            <rect x="1" y="3" width="2" height="2"/><rect x="6" y="3" width="2" height="2"/><rect x="0" y="5" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/>
+            <rect x="0" y="6" width="2" height="2"/><rect x="3" y="6" width="2" height="2"/>
+          </svg>
+          <h3 class="name">Binary Search Tree</h3>
+          <p class="desc"><span class="tag">BST.</span> Insert, search and delete values. Smaller goes left, larger goes right.</p>
+          <span class="play">Play</span>
+        </a>
+
+      </div>
+    </main>
+
+    <footer>
+      <p>Made for our Data Structures and Algorithms class.</p>
+    </footer>
+  </div>
 </body>
 </html>
